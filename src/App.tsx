@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { TitleScreen } from './components/TitleScreen';
 import { IntroCutscene } from './components/IntroCutscene';
 import { LobbyScreen } from './components/LobbyScreen';
@@ -43,6 +43,16 @@ function loadPlayer(): PlayerState | null {
   } catch {
     return null;
   }
+}
+
+function PhoneFrame({ children }: { children: ReactNode }) {
+  return (
+    <div className="min-h-[100dvh] w-full bg-[#16123b] flex justify-center">
+      <div className="max-w-[430px] w-full h-[100dvh] mx-auto relative overflow-hidden shadow-2xl flex flex-col">
+        {children}
+      </div>
+    </div>
+  );
 }
 
 export default function App() {
@@ -131,42 +141,42 @@ export default function App() {
 
   if (!player) {
     return (
-      <div className="w-full h-full">
+      <PhoneFrame>
         <TitleScreen
           hasExistingSave={false}
           onStart={startNewGame}
           onReplayIntro={() => setScreen('INTRO')}
         />
-      </div>
+      </PhoneFrame>
     );
   }
 
   if (screen === 'INTRO') {
     return (
-      <div className="w-full h-full">
+      <PhoneFrame>
         <IntroCutscene
           selectedAvatar={player.selectedAvatar as SpriteId}
           onComplete={() => setScreen('LOBBY')}
         />
-      </div>
+      </PhoneFrame>
     );
   }
 
   if (screen === 'WORLD_MAP') {
     return (
-      <div className="w-full h-full">
+      <PhoneFrame>
         <WorldMapScreen
           player={player}
           onBackToCamp={() => setScreen('LOBBY')}
           onEnterHiraganaTower={() => setScreen('HIRAGANA_TOWER')}
         />
-      </div>
+      </PhoneFrame>
     );
   }
 
   if (screen === 'HIRAGANA_TOWER') {
     return (
-      <div className="w-full h-full">
+      <PhoneFrame>
         <HiraganaTowerScreen
           player={player}
           onBackToLobby={() => setScreen('LOBBY')}
@@ -183,13 +193,13 @@ export default function App() {
             setScreen('BATTLE');
           }}
         />
-      </div>
+      </PhoneFrame>
     );
   }
 
   if (screen === 'BATTLE' && battle) {
     return (
-      <div className="w-full h-full">
+      <PhoneFrame>
         <BattleScreen
           key={`${battle.floor}-${battle.stage}`}
           floorNumber={battle.floor}
@@ -228,12 +238,12 @@ export default function App() {
           onReturnToTower={() => setScreen('HIRAGANA_TOWER')}
           onReturnToCamp={() => setScreen('LOBBY')}
         />
-      </div>
+      </PhoneFrame>
     );
   }
 
   return (
-    <div className="w-full h-full">
+    <PhoneFrame>
       <LobbyScreen
         player={player}
         takenNames={takenNames}
@@ -301,6 +311,6 @@ export default function App() {
         }}
         onOpenTower={() => setScreen('WORLD_MAP')}
       />
-    </div>
+    </PhoneFrame>
   );
 }

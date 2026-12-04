@@ -14,6 +14,7 @@
 
 ## Visual design & UX direction
 
+- Mobile-first: root layout in `App.tsx` locked to a centered smartphone frame (`max-w-[430px] w-full h-[100dvh] mx-auto relative overflow-hidden shadow-2xl flex flex-col`) over a dark indigo backdrop (`bg-[#16123b]`) on desktop — no widescreen stretching; shared phone-frame wrapper applied to every screen branch.
 - Title screen with animated torii gate and Start/Continue button plus replay-intro option.
 - World map screen showing towers with locked/unlocked states; tower map shows all floors.
 - Battle screen: turn-based kana quizzes with player HP, potion use, and hint scrolls.
@@ -28,6 +29,7 @@
 - Originally the entire `src/` directory was missing; the app was rebuilt, and real screen components in `src/components` later discovered and wired into `App.tsx` (which had been a simplified inline placeholder). `src/main.tsx` correctly mounts `App.tsx` and needed no changes.
 - Progress (level, gold, floors cleared, daily streaks, mastered kana) auto-saves to localStorage via save persistence in `App.tsx`.
 - Shop purchases (potions, scrolls, blade upgrades) spend gold correctly; gold economy is functional.
+- App root was restructured to enforce the phone frame on all screens (title, intro, lobby, world map, tower, battle); build passes.
 - Note: long-running dev servers can't be restarted from the assistant's side; Vite hot-reload/preview refresh handles updates.
 
 ## Open questions & assumptions

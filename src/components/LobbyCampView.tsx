@@ -1,6 +1,5 @@
 import React from 'react';
-import { Gift, HelpCircle, Lock, Zap } from 'lucide-react';
-import { CHAPTER_1_FLOORS } from '../data/kanaData';
+import { Gift, HelpCircle, Headphones, Swords, Zap } from 'lucide-react';
 import { PlayerState } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 
@@ -10,8 +9,8 @@ interface LobbyCampViewProps {
   onOpenHowToPlay: () => void;
   onOpenDailyChest: () => void;
   onOpenTower: () => void;
-  onOpenKatakana: () => void;
   onOpenReview: () => void;
+  onOpenAudioDrill: () => void;
 }
 
 const TITLE_LETTERS: Array<{ char: string; color: string }> = [
@@ -32,12 +31,9 @@ export function LobbyCampView({
   onOpenHowToPlay,
   onOpenDailyChest,
   onOpenTower,
-  onOpenKatakana,
   onOpenReview,
+  onOpenAudioDrill,
 }: LobbyCampViewProps) {
-  const totalFloors = CHAPTER_1_FLOORS.length;
-  const katakanaUnlocked = player.chapter1Cleared || player.highestFloorCleared >= 10;
-
   return (
     <div className="relative w-full h-full flex flex-col justify-between px-3 pt-3 pb-5 overflow-y-auto kana-scroll z-10">
       {/* Side Quick-Icons + Centered Glossy Multi-Colored KANAQUEST Emblem */}
@@ -100,71 +96,66 @@ export function LobbyCampView({
         </button>
       </div>
 
-      {/* 3 Main Mode Cards Cleanly Positioned Below the Logo */}
-      <div className="my-auto py-4">
-        <div className="grid grid-cols-3 gap-2.5">
-          {/* Card 1: Orange HIRAGANA */}
-          <button
-            type="button"
-            onClick={() => {
-              audioEngine.playConfirm();
-              onOpenTower();
-            }}
-            className="rounded-2xl bg-[#f97316] border-2 border-white/85 border-b-[5px] border-b-[#c2410c] p-3 flex flex-col items-center justify-between min-h-[148px] text-white shadow-xl hover:brightness-105 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer"
-          >
-            <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center font-kana text-3xl font-bold shadow-inner">
-              あ
+      {/* Centered Golden CAMPAIGN Button + Secondary Mode Cards Below */}
+      <div className="my-auto py-4 space-y-3">
+        {/* Primary: Wide Glossy Golden-Orange CAMPAIGN Button */}
+        <button
+          type="button"
+          onClick={() => {
+            audioEngine.playConfirm();
+            onOpenTower();
+          }}
+          className="w-full py-5 rounded-2xl bg-gradient-to-r from-[#ffb703] via-[#fb8500] to-[#f97316] border-2 border-white/85 border-b-[6px] border-b-[#c2410c] shadow-xl hover:brightness-105 active:translate-y-0.5 active:border-b-2 transition-all flex items-center justify-center gap-3.5 text-white cursor-pointer"
+        >
+          <div className="w-12 h-12 rounded-2xl bg-white/25 border border-white/40 flex items-center justify-center shadow-inner shrink-0">
+            <Swords className="w-6 h-6" />
+          </div>
+          <div className="text-left">
+            <div className="font-rpg text-xl font-bold tracking-widest leading-none">CAMPAIGN</div>
+            <div className="text-[11px] font-bold text-amber-50/95 mt-1.5">
+              Story &amp; Tower Progression
             </div>
-            <div className="text-center mt-2">
-              <div className="font-rpg text-xs font-bold tracking-wide">HIRAGANA</div>
-              <div className="text-[10px] font-bold text-orange-100 mt-1 tabular-nums">
-                {player.highestFloorCleared}/{totalFloors} Floors
-              </div>
-            </div>
-          </button>
+          </div>
+        </button>
 
-          {/* Card 2: Teal/Cyan KATAKANA */}
-          <button
-            type="button"
-            onClick={onOpenKatakana}
-            className={`relative rounded-2xl border-2 border-b-[5px] p-3 flex flex-col items-center justify-between min-h-[148px] text-white shadow-xl transition-all cursor-pointer active:translate-y-0.5 active:border-b-2 ${
-              katakanaUnlocked
-                ? 'bg-[#06b6d4] border-white/85 border-b-[#0e7490] hover:brightness-105'
-                : 'bg-[#0891b2]/90 border-white/65 border-b-[#164e63]'
-            }`}
-          >
-            {!katakanaUnlocked && (
-              <span className="absolute top-2 right-2 w-5 h-5 rounded-full bg-slate-900/75 flex items-center justify-center">
-                <Lock className="w-3 h-3 text-amber-300" />
-              </span>
-            )}
-            <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center font-kana text-3xl font-bold shadow-inner">
-              ア
-            </div>
-            <div className="text-center mt-2">
-              <div className="font-rpg text-xs font-bold tracking-wide">KATAKANA</div>
-              <div className="text-[10px] font-bold text-cyan-100 mt-1">
-                {katakanaUnlocked ? 'Unlocked!' : 'Clear Floor 10'}
-              </div>
-            </div>
-          </button>
-
-          {/* Card 3: Purple REVIEW */}
+        {/* Secondary Practice Modes: 2-Column Grid */}
+        <div className="grid grid-cols-2 gap-2.5">
+          {/* Left Card: Purple QUICK REVIEW */}
           <button
             type="button"
             onClick={() => {
               audioEngine.playConfirm();
               onOpenReview();
             }}
-            className="rounded-2xl bg-[#8b5cf6] border-2 border-white/85 border-b-[5px] border-b-[#6d28d9] p-3 flex flex-col items-center justify-between min-h-[148px] text-white shadow-xl hover:brightness-105 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer"
+            className="rounded-2xl bg-[#8b5cf6] border-2 border-white/85 border-b-[5px] border-b-[#6d28d9] p-3.5 flex flex-col items-center justify-between min-h-[132px] text-white shadow-xl hover:brightness-105 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer"
           >
-            <div className="w-12 h-12 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner">
+            <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner">
               <Zap className="w-6 h-6 text-amber-200 fill-amber-200" />
             </div>
             <div className="text-center mt-2">
-              <div className="font-rpg text-xs font-bold tracking-wide">REVIEW</div>
+              <div className="font-rpg text-xs font-bold tracking-wide">QUICK REVIEW</div>
               <div className="text-[10px] font-bold text-purple-100 mt-1">
-                Quick Flash
+                Flash-Practice Learned Kana
+              </div>
+            </div>
+          </button>
+
+          {/* Right Card: Teal/Cyan AUDIO DRILL */}
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.playConfirm();
+              onOpenAudioDrill();
+            }}
+            className="rounded-2xl bg-[#06b6d4] border-2 border-white/85 border-b-[5px] border-b-[#0e7490] p-3.5 flex flex-col items-center justify-between min-h-[132px] text-white shadow-xl hover:brightness-105 active:translate-y-0.5 active:border-b-2 transition-all cursor-pointer"
+          >
+            <div className="w-11 h-11 rounded-2xl bg-white/20 flex items-center justify-center shadow-inner">
+              <Headphones className="w-6 h-6 text-white" />
+            </div>
+            <div className="text-center mt-2">
+              <div className="font-rpg text-xs font-bold tracking-wide">AUDIO DRILL</div>
+              <div className="text-[10px] font-bold text-cyan-100 mt-1">
+                Listen &amp; Match the Kana
               </div>
             </div>
           </button>

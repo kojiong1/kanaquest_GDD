@@ -15,6 +15,7 @@ import { GrimoireView } from './GrimoireView';
 import { InventoryView } from './InventoryView';
 import { ShopView } from './ShopView';
 import { FlashReviewModal } from './FlashReviewModal';
+import { AudioDrillModal } from './AudioDrillModal';
 import {
   DailyChestModal,
   DailyQuestModal,
@@ -80,6 +81,7 @@ export function LobbyScreen({
   const [showDailyChestModal, setShowDailyChestModal] = useState(false);
   const [showStreakModal, setShowStreakModal] = useState(false);
   const [showReviewModal, setShowReviewModal] = useState(false);
+  const [showAudioDrillModal, setShowAudioDrillModal] = useState(false);
   const [lobbyToast, setLobbyToast] = useState<string | null>(null);
 
   const masteredCount = getMasteredKanaCount(player.kanaMastery);
@@ -225,18 +227,8 @@ export function LobbyScreen({
             onOpenHowToPlay={() => setShowHowToPlayModal(true)}
             onOpenDailyChest={() => setShowDailyChestModal(true)}
             onOpenTower={() => ensureRegistered(onOpenTower)}
-            onOpenKatakana={() => {
-              if (katakanaUnlocked) {
-                audioEngine.playConfirm();
-                triggerToast(
-                  'Katakana Seal Broken! Practice Katakana in Grimoire while Chapter 2 prepares.'
-                );
-              } else {
-                audioEngine.playError();
-                triggerToast('Clear Floor 10 of Hiragana Tower to unlock Katakana!');
-              }
-            }}
             onOpenReview={() => ensureRegistered(() => setShowReviewModal(true))}
+            onOpenAudioDrill={() => ensureRegistered(() => setShowAudioDrillModal(true))}
           />
         )}
         {activeTab === 'GRIMOIRE' && <GrimoireView kanaMastery={player.kanaMastery} />}
@@ -392,6 +384,14 @@ export function LobbyScreen({
           player={player}
           onKanaSuccess={onKanaSuccess}
           onClose={() => setShowReviewModal(false)}
+        />
+      )}
+
+      {showAudioDrillModal && (
+        <AudioDrillModal
+          player={player}
+          onKanaSuccess={onKanaSuccess}
+          onClose={() => setShowAudioDrillModal(false)}
         />
       )}
     </div>

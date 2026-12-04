@@ -1,371 +1,306 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
-import { FLOORS, makeQuiz, type FloorDef } from './game/kana';
-import { XP_PER_LEVEL, type BattleResult, type Player } from './game/types';
+import { useCallback, useEffect, useState } from 'react';
+import { TitleScreen } from './components/TitleScreen';
+import { IntroCutscene } from './components/IntroCutscene';
+import { LobbyScreen } from './components/LobbyScreen';
+import { WorldMapScreen } from './components/WorldMapScreen';
+import { HiraganaTowerScreen } from './components/HiraganaTowerScreen';
+import { BattleScreen } from './components/BattleScreen';
+import {
+  DEFAULT_PLAYER_STATE,
+  FIXED_MAX_HP,
+  getXpToNextLevel,
+  PRESEEDED_TAKEN_NAMES,
+} from './data/kanaData';
+import { AudioSettings, PlayerState, SpriteId, TowerFloor, TowerStageConfig } from './types/game';
 
-type Phase = 'title' | 'map' | 'battle' | 'result' | 'gameover' | 'victory';
+type Screen = 'TITLE' | 'INTRO' | 'LOBBY' | 'WORLD_MAP' | 'HIRAGANA_TOWER' | 'BATTLE';
 
-type Question = { kana: string; romaji: string; options: string[] };
+const STORE_KEY = 'kanaquest.player.v2';
+const AUDIO_KEY = 'kanaquest.audio';
 
-const STORE_KEY = 'kanaquest.player';
+function loadAudioSettings(): AudioSettings {
+  try {
+    const raw = localStorage.getItem(AUDIO_KEY);
+    if (raw) {
+      const parsed = JSON.parse(raw) as AudioSettings;
+      if (typeof parsed.volume === 'number' && typeof parsed.muted === 'boolean') return parsed;
+    }
+  } catch {
+    // fall through to defaults
+  }
+  return { volume: 70, muted: false };
+}
 
-function loadPlayer(): Player | null {
+function loadPlayer(): PlayerState | null {
   try {
     const raw = localStorage.getItem(STORE_KEY);
     if (!raw) return null;
-    const p = JSON.parse(raw) as Player;
-    if (typeof p.level !== 'number' || typeof p.xp !== 'number') return null;
-    return p;
+    const p = JSON.parse(raw) as PlayerState;
+    if (typeof p.level !== 'number' || typeof p.xp !== 'number' || typeof p.hp !== 'number') {
+      return null;
+    }
+    return { ...DEFAULT_PLAYER_STATE, ...p };
   } catch {
     return null;
   }
 }
 
 export default function App() {
-  const [phase, setPhase] = useState<Phase>('title');
-  const [player, setPlayer] = useState<Player | null>(null);
-  const [floor, setFloor] = useState<FloorDef | null>(null);
-  const [question, setQuestion] = useState<Question | null>(null);
-  const [enemyHp, setEnemyHp] = useState(0);
-  const [log, setLog] = useState<string[]>([]);
-  const [shake, setShake] = useState(false);
-  const [flash, setFlash] = useState<'hit' | 'miss' | null>(null);
-  const [seen, setSeen] = useState<Set<string>>(new Set());
-  const resultRef = useRef<BattleResult>(null);
+  const [screen, setScreen] = useState<Screen>('TITLE');
+  const [player, setPlayer] = useState<PlayerState | null>(() => loadPlayer());
+  const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
+  const [battle, setBattle] = useState<{ floor: number; stage: number } | null>(null);
 
   useEffect(() => {
-    const p = loadPlayer();
-    if (p) {
-      setPlayer(p);
-      setPhase('map');
+    if (player) {
+      localStorage.setItem(STORE_KEY, JSON.stringify(player));
     }
+  }, [player]);
+
+  useEffect(() => {
+    localStorage.setItem(AUDIO_KEY, JSON.stringify(audioSettings));
+  }, [audioSettings]);
+
+  const takenNames = [...PRESEEDED_TAKEN_NAMES];
+
+  const startNewGame = () => {
+    setPlayer({ ...DEFAULT_PLAYER_STATE, lastActiveDate: new Date().toISOString().slice(0, 10) });
+    setScreen('INTRO');
+  };
+
+  const continueGame = () => {
+    if (player) setScreen('LOBBY');
+  };
+
+  const updatePlayer = useCallback((patch: Partial<PlayerState>) => {
+    setPlayer((prev) => (prev ? { ...prev, ...patch } : prev));
   }, []);
 
-  const persist = useCallback((p: Player) => {
-    setPlayer(p);
-    localStorage.setItem(STORE_KEY, JSON.stringify(p));
-  }, []);
+  const handleStageVictory = useCallback(
+    (
+      floor: TowerFloor,
+      stage: TowerStageConfig,
+      remainingPlayerHp: number
+    ): {
+      leveledUp: boolean;
+      newLevel: number;
+      unlockedKingSlime: boolean;
+      unlockedAzureSlime: boolean;
+    } => {
+      const current = player ?? DEFAULT_PLAYER_STATE;
 
-  const newGame = () => {
-    const p: Player = {
-      name: 'Traveler',
-      level: 1,
-      xp: 0,
-      hp: 5,
-      maxHp: 5,
-      potions: 2,
-      gold: 0,
-      highestFloorCleared: 0,
-    };
-    persist(p);
-    setPhase('map');
-  };
-
-  const startFloor = (f: FloorDef) => {
-    if (f.floor > (player?.highestFloorCleared ?? 0) + 1) return;
-    setFloor(f);
-    setEnemyHp(f.enemy.hp);
-    setSeen(new Set());
-    setLog([`${f.enemy.name} blocks your path!`]);
-    setQuestion(makeQuiz(f, new Set()));
-    resultRef.current = null;
-    setPhase('battle');
-  };
-
-  const answer = (choice: string) => {
-    if (!player || !floor || !question) return;
-    const correct = choice === question.romaji;
-    let nextHp = player.hp;
-    let nextXp = player.xp;
-    let nextPotions = player.potions;
-
-    if (correct) {
-      const hp = Math.max(0, enemyHp - 1);
-      setEnemyHp(hp);
-      nextXp += 10;
-      setSeen((s) => new Set(s).add(question.kana));
-      setLog((l) => [`You strike with 「${question.kana}」 (${question.romaji})!`, ...l]);
-      setFlash('hit');
-    } else {
-      nextHp -= 1;
-      setLog((l) => [`Wrong! ${floor.enemy.name} hits you for 1 damage. (Correct: ${question.romaji})`, ...l]);
-      setShake(true);
-      setFlash('miss');
-    }
-
-    let leveled = false;
-    let level = player.level;
-    while (nextXp >= level * XP_PER_LEVEL) {
-      nextXp -= level * XP_PER_LEVEL;
-      level += 1;
-      leveled = true;
-    }
-    if (leveled) {
-      nextHp += 1;
-      nextPotions += 1;
-      setLog((l) => [`Level up! You are now level ${level}. +1 max HP, +1 potion.`, ...l]);
-    }
-
-    const updated: Player = { ...player, hp: nextHp, xp: nextXp, level, potions: nextPotions };
-
-    setTimeout(() => {
-      setFlash(null);
-      setShake(false);
-      if (nextHp <= 0) {
-        resultRef.current = 'lose';
-        persist({ ...updated, hp: updated.maxHp });
-        setPhase('gameover');
-        return;
+      let xp = current.xp + stage.rewardXp;
+      let level = current.level;
+      let leveledUp = false;
+      while (xp >= getXpToNextLevel(level)) {
+        xp -= getXpToNextLevel(level);
+        level += 1;
+        leveledUp = true;
       }
-      if (enemyHp - (correct ? 1 : 0) <= 0) {
-        const cleared = Math.max(player.highestFloorCleared, floor.floor);
-        const gold = floor.isBoss ? 100 : 20 + floor.floor * 5;
-        persist({ ...updated, highestFloorCleared: cleared, gold: updated.gold + gold });
-        resultRef.current = 'win';
-        setPhase(floor.floor === FLOORS.length ? 'victory' : 'result');
-        return;
-      }
-      persist(updated);
-      setQuestion(makeQuiz(floor, new Set([...seen, ...(correct ? [question.kana] : [])])));
-    }, 600);
-  };
 
-  const usePotion = () => {
-    if (!player || player.potions <= 0 || player.hp >= player.maxHp) return;
-    persist({ ...player, potions: player.potions - 1, hp: Math.min(player.maxHp, player.hp + 2) });
-    setLog((l) => ['You drink a potion. +2 HP.', ...l]);
-  };
+      const stageKey = floor.floor;
+      const prevStages = current.floorStagesCleared[stageKey] ?? 0;
+      const nextStages = Math.max(prevStages, stage.stage);
+      const floorComplete = nextStages >= 5;
 
-  const retryFloor = () => {
-    persist({ ...player!, hp: player!.maxHp });
-    setPhase('map');
-  };
+      const nextFloorCleared = floorComplete
+        ? Math.max(current.highestFloorCleared, floor.floor)
+        : current.highestFloorCleared;
+      const chapter1Cleared = current.chapter1Cleared || nextFloorCleared >= 10;
 
-  if (phase === 'title') {
+      const prevDefeats = current.slimesDefeated;
+      const unlockedAzureSlime = prevDefeats < 5 && prevDefeats + 1 >= 5;
+      const unlockedKingSlime = !current.chapter1Cleared && chapter1Cleared;
+
+      setPlayer({
+        ...current,
+        level,
+        xp,
+        gold: current.gold + stage.rewardGold,
+        hp: leveledUp ? FIXED_MAX_HP : Math.max(1, remainingPlayerHp),
+        slimesDefeated: prevDefeats + 1,
+        highestFloorCleared: nextFloorCleared,
+        floorStagesCleared: { ...current.floorStagesCleared, [stageKey]: nextStages },
+        chapter1Cleared,
+      });
+
+      return { leveledUp, newLevel: level, unlockedKingSlime, unlockedAzureSlime };
+    },
+    [player]
+  );
+
+  if (!player) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-8 p-6 text-center">
-        <div className="animate-bounce text-7xl">⛩️</div>
-        <div>
-          <h1 className="font-['Fredoka'] text-6xl font-bold text-amber-400 drop-shadow-[0_4px_0_rgba(0,0,0,0.4)]">
-            KanaQuest
-          </h1>
-          <p className="mt-3 text-lg text-white/70 max-w-md">
-            Climb the 10-floor Kana Tower. Learn Hiragana &amp; Katakana through turn-based battles!
-          </p>
-        </div>
-        <button
-          onClick={newGame}
-          className="rounded-2xl bg-amber-400 px-10 py-4 text-2xl font-bold text-[#231d59] shadow-[0_6px_0_#b45309] transition hover:bg-amber-300 active:translate-y-1 active:shadow-[0_2px_0_#b45309]"
-        >
-          Start Quest
-        </button>
+      <div className="w-full h-full">
+        <TitleScreen
+          hasExistingSave={false}
+          onStart={startNewGame}
+          onReplayIntro={() => setScreen('INTRO')}
+        />
       </div>
     );
   }
 
-  if (phase === 'map') {
+  if (screen === 'INTRO') {
     return (
-      <div className="min-h-screen p-6 pb-24">
-        <header className="mb-6 flex flex-wrap items-center justify-between gap-4">
-          <h1 className="font-['Fredoka'] text-3xl font-bold text-amber-400">Kana Tower</h1>
-          <div className="flex flex-wrap items-center gap-3 text-sm font-semibold">
-            <span className="rounded-full bg-white/10 px-4 py-2">Lv {player!.level} · {player!.name}</span>
-            <span className="rounded-full bg-red-500/20 px-4 py-2 text-red-300">
-              ❤️ {player!.hp}/{player!.maxHp}
-            </span>
-            <span className="rounded-full bg-emerald-500/20 px-4 py-2 text-emerald-300">🧪 {player!.potions}</span>
-            <span className="rounded-full bg-amber-500/20 px-4 py-2 text-amber-300">🪙 {player!.gold}</span>
-            <button
-              onClick={() => {
-                localStorage.removeItem(STORE_KEY);
-                setPlayer(null);
-                setPhase('title');
-              }}
-              className="rounded-full bg-white/10 px-4 py-2 text-white/60 transition hover:bg-red-500/20 hover:text-red-300"
-            >
-              Reset
-            </button>
-          </div>
-        </header>
-        <div className="mb-6">
-          <div className="h-3 w-full overflow-hidden rounded-full bg-white/10">
-            <div
-              className="h-full rounded-full bg-amber-400 transition-all"
-              style={{ width: `${(player!.xp / (player!.level * XP_PER_LEVEL)) * 100}%` }}
-            />
-          </div>
-          <p className="mt-1 text-xs text-white/50">
-            XP {player!.xp} / {player!.level * XP_PER_LEVEL}
-          </p>
-        </div>
-        <div className="mx-auto grid max-w-3xl gap-3">
-          {FLOORS.map((f) => {
-            const unlocked = f.floor <= (player!.highestFloorCleared ?? 0) + 1;
-            const cleared = f.floor <= player!.highestFloorCleared;
-            return (
-              <button
-                key={f.floor}
-                disabled={!unlocked}
-                onClick={() => startFloor(f)}
-                className={`flex items-center justify-between rounded-2xl px-5 py-4 text-left transition ${
-                  cleared
-                    ? 'bg-emerald-600/20 hover:bg-emerald-600/30'
-                    : unlocked
-                      ? 'bg-white/10 hover:bg-white/20'
-                      : 'cursor-not-allowed bg-white/5 opacity-40'
-                }`}
-              >
-                <div className="flex items-center gap-4">
-                  <span className="text-3xl">{cleared ? '✅' : f.enemy.emoji}</span>
-                  <div>
-                    <p className="font-bold">{f.name}</p>
-                    <p className="text-sm text-white/60">
-                      {f.isBoss ? '👑 BOSS' : 'Enemy'} · {f.enemy.name} · {f.kana.length} kana
-                    </p>
-                  </div>
-                </div>
-                {cleared ? (
-                  <span className="text-sm text-emerald-300">Cleared</span>
-                ) : unlocked ? (
-                  <span className="text-amber-300">Enter →</span>
-                ) : (
-                  <span className="text-white/30">🔒</span>
-                )}
-              </button>
-            );
-          })}
-        </div>
+      <div className="w-full h-full">
+        <IntroCutscene
+          selectedAvatar={player.selectedAvatar as SpriteId}
+          onComplete={() => setScreen('LOBBY')}
+        />
       </div>
     );
   }
 
-  if (phase === 'battle') {
+  if (screen === 'WORLD_MAP') {
     return (
-      <div className="min-h-screen p-4 pb-10">
-        <div className="mx-auto max-w-2xl">
-          <div className="mb-4 flex items-center justify-between">
-            <button
-              onClick={() => setPhase('map')}
-              className="rounded-full bg-white/10 px-4 py-2 text-sm transition hover:bg-white/20"
-            >
-              ← Flee
-            </button>
-            <h2 className="font-['Fredoka'] text-xl font-bold text-amber-400">{floor!.name}</h2>
-          </div>
-
-          <div className={`rounded-3xl bg-gradient-to-b from-[#322a75] to-[#231d59] p-6 ${shake ? 'animate-[shake_0.4s]' : ''}`}>
-            <div className="flex items-start justify-between gap-4">
-              <div className="flex-1">
-                <div className="flex items-center gap-2">
-                  <span className="font-bold">Lv {player!.level} {player!.name}</span>
-                  <span className="text-sm text-red-300">❤️ {player!.hp}/{player!.maxHp}</span>
-                </div>
-                <div className="mt-1 h-2 w-full overflow-hidden rounded-full bg-white/10">
-                  <div className="h-full bg-red-500" style={{ width: `${(player!.hp / player!.maxHp) * 100}%` }} />
-                </div>
-                <button
-                  onClick={usePotion}
-                  disabled={player!.potions <= 0}
-                  className="mt-2 rounded-full bg-emerald-600/40 px-3 py-1 text-xs font-semibold transition hover:bg-emerald-600/60 disabled:opacity-30"
-                >
-                  🧪 Potion ({player!.potions})
-                </button>
-              </div>
-              <div className={`text-center ${flash === 'hit' ? 'animate-[hit_0.5s]' : ''}`}>
-                <div className="text-6xl">{floor!.enemy.emoji}</div>
-                <p className="mt-1 text-sm font-bold">{floor!.enemy.name}</p>
-                <div className="mt-1 flex justify-center gap-1">
-                  {Array.from({ length: floor!.enemy.hp }).map((_, i) => (
-                    <span
-                      key={i}
-                      className={`h-3 w-3 rounded-full ${i < enemyHp ? 'bg-red-500' : 'bg-white/20'}`}
-                    />
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-6 rounded-2xl bg-black/30 p-4">
-              {question && (
-                <>
-                  <p className="text-center text-xs uppercase tracking-widest text-white/50">
-                    What sound does this make?
-                  </p>
-                  <p className="my-4 text-center font-['Noto_Sans_JP'] text-8xl font-bold">
-                    {question.kana}
-                  </p>
-                  <div className="grid grid-cols-2 gap-3">
-                    {question.options.map((opt) => (
-                      <button
-                        key={opt}
-                        onClick={() => answer(opt)}
-                        className="rounded-xl bg-amber-400/90 py-3 text-xl font-bold text-[#231d59] shadow-[0_4px_0_#b45309] transition hover:bg-amber-300 active:translate-y-1 active:shadow-[0_1px_0_#b45309]"
-                      >
-                        {opt}
-                      </button>
-                    ))}
-                  </div>
-                </>
-              )}
-            </div>
-          </div>
-
-          <div className="mt-4 max-h-32 space-y-1 overflow-y-auto rounded-2xl bg-black/30 p-4 text-sm text-white/70">
-            {log.map((line, i) => (
-              <p key={i} className={i === 0 ? 'font-semibold text-white' : ''}>
-                {line}
-              </p>
-            ))}
-          </div>
-        </div>
+      <div className="w-full h-full">
+        <WorldMapScreen
+          player={player}
+          onBackToCamp={() => setScreen('LOBBY')}
+          onEnterHiraganaTower={() => setScreen('HIRAGANA_TOWER')}
+        />
       </div>
     );
   }
 
-  if (phase === 'result') {
+  if (screen === 'HIRAGANA_TOWER') {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6 p-6 text-center">
-        <div className="text-7xl">🎉</div>
-        <h2 className="font-['Fredoka'] text-4xl font-bold text-amber-400">Floor Cleared!</h2>
-        <p className="text-white/70">The way to the next floor is open.</p>
-        <button
-          onClick={() => setPhase('map')}
-          className="rounded-2xl bg-amber-400 px-10 py-4 text-xl font-bold text-[#231d59] shadow-[0_6px_0_#b45309] transition hover:bg-amber-300 active:translate-y-1 active:shadow-[0_2px_0_#b45309]"
-        >
-          Back to Tower
-        </button>
+      <div className="w-full h-full">
+        <HiraganaTowerScreen
+          player={player}
+          onBackToLobby={() => setScreen('LOBBY')}
+          onCompleteStudyScroll={(floorNumber) => {
+            const current = player;
+            if (!current.scrollStudiedFloors.includes(floorNumber)) {
+              updatePlayer({
+                scrollStudiedFloors: [...current.scrollStudiedFloors, floorNumber],
+              });
+            }
+          }}
+          onStartBattleStage={(floorNumber, stageNumber) => {
+            setBattle({ floor: floorNumber, stage: stageNumber });
+            setScreen('BATTLE');
+          }}
+        />
       </div>
     );
   }
 
-  if (phase === 'gameover') {
+  if (screen === 'BATTLE' && battle) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center gap-6 p-6 text-center">
-        <div className="text-7xl">💀</div>
-        <h2 className="font-['Fredoka'] text-4xl font-bold text-red-400">Defeated...</h2>
-        <p className="text-white/70">You rest and recover. The tower awaits your return.</p>
-        <button
-          onClick={retryFloor}
-          className="rounded-2xl bg-amber-400 px-10 py-4 text-xl font-bold text-[#231d59] shadow-[0_6px_0_#b45309] transition hover:bg-amber-300 active:translate-y-1 active:shadow-[0_2px_0_#b45309]"
-        >
-          Try Again
-        </button>
+      <div className="w-full h-full">
+        <BattleScreen
+          key={`${battle.floor}-${battle.stage}`}
+          floorNumber={battle.floor}
+          stageNumber={battle.stage}
+          player={player}
+          audioSettings={audioSettings}
+          onVolumeChange={(val) => setAudioSettings((s) => ({ ...s, volume: val }))}
+          onToggleMute={() => setAudioSettings((s) => ({ ...s, muted: !s.muted }))}
+          onUsePotion={() => {
+            if (player.potions > 0) {
+              updatePlayer({ potions: player.potions - 1 });
+            }
+          }}
+          onUseScroll={() => {
+            if (player.hintScrolls > 0) {
+              updatePlayer({ hintScrolls: player.hintScrolls - 1 });
+            }
+          }}
+          onKanaSuccess={(kanaChar) => {
+            updatePlayer({
+              kanaMastery: {
+                ...player.kanaMastery,
+                [kanaChar]: (player.kanaMastery[kanaChar] ?? 0) + 1,
+              },
+              dailyQuestProgress: Math.min(5, player.dailyQuestProgress + 1),
+            });
+          }}
+          onStageVictory={handleStageVictory}
+          onBattleDefeat={() => {
+            updatePlayer({ hp: FIXED_MAX_HP });
+          }}
+          onAdvanceStage={(nextFloor, nextStage, carryHp) => {
+            updatePlayer({ hp: Math.max(1, carryHp) });
+            setBattle({ floor: nextFloor, stage: nextStage });
+          }}
+          onReturnToTower={() => setScreen('HIRAGANA_TOWER')}
+          onReturnToCamp={() => setScreen('LOBBY')}
+        />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col items-center justify-center gap-6 p-6 text-center">
-      <div className="text-7xl">👑</div>
-      <h2 className="font-['Fredoka'] text-4xl font-bold text-amber-400">Tower Conquered!</h2>
-      <p className="max-w-md text-white/70">
-        You mastered all 10 floors of Hiragana &amp; Katakana. The Kana Tower bows to you, {player?.name}!
-      </p>
-      <button
-        onClick={() => setPhase('map')}
-        className="rounded-2xl bg-amber-400 px-10 py-4 text-xl font-bold text-[#231d59] shadow-[0_6px_0_#b45309] transition hover:bg-amber-300 active:translate-y-1 active:shadow-[0_2px_0_#b45309]"
-      >
-        Replay Floors
-      </button>
+    <div className="w-full h-full">
+      <LobbyScreen
+        player={player}
+        takenNames={takenNames}
+        audioSettings={audioSettings}
+        dailyChestClaimedToday={player.dailyChestClaimedDate === new Date().toISOString().slice(0, 10)}
+        onRegisterUsername={(name) => updatePlayer({ registeredUsername: name })}
+        onSaveAvatar={(spriteId) => updatePlayer({ selectedAvatar: spriteId })}
+        onVolumeChange={(val) => setAudioSettings((s) => ({ ...s, volume: val }))}
+        onToggleMute={() => setAudioSettings((s) => ({ ...s, muted: !s.muted }))}
+        onClaimDailyQuest={() => {
+          if (!player.dailyQuestClaimed && player.dailyQuestProgress >= 5) {
+            updatePlayer({
+              dailyQuestClaimed: true,
+              gold: player.gold + 60,
+            });
+          }
+        }}
+        onClaimDailyChest={() => {
+          if (player.dailyChestClaimedDate !== new Date().toISOString().slice(0, 10)) {
+            updatePlayer({
+              dailyChestClaimedDate: new Date().toISOString().slice(0, 10),
+              dailyStreak: player.dailyStreak + 1,
+              gold: player.gold + 40,
+              potions: player.potions + 1,
+            });
+          }
+        }}
+        onKanaSuccess={(kanaChar) => {
+          updatePlayer({
+            kanaMastery: {
+              ...player.kanaMastery,
+              [kanaChar]: (player.kanaMastery[kanaChar] ?? 0) + 1,
+            },
+          });
+        }}
+        onBuyPotion={() => {
+          if (player.gold >= 30) {
+            updatePlayer({ gold: player.gold - 30, potions: player.potions + 1 });
+          }
+        }}
+        onBuyScroll={() => {
+          if (player.gold >= 45) {
+            updatePlayer({ gold: player.gold - 45, hintScrolls: player.hintScrolls + 1 });
+          }
+        }}
+        onBuyBladeUpgrade={(cost) => {
+          if (player.gold >= cost) {
+            updatePlayer({ gold: player.gold - cost, attackBonus: player.attackBonus + 5 });
+          }
+        }}
+        onSellPotion={(sellPrice) => {
+          if (player.potions > 0) {
+            updatePlayer({ potions: player.potions - 1, gold: player.gold + sellPrice });
+          }
+        }}
+        onSellScroll={(sellPrice) => {
+          if (player.hintScrolls > 0) {
+            updatePlayer({ hintScrolls: player.hintScrolls - 1, gold: player.gold + sellPrice });
+          }
+        }}
+        onSellStarterBlade={(sellPrice) => {
+          if (player.starterBladeOwned) {
+            updatePlayer({ starterBladeOwned: false, gold: player.gold + sellPrice });
+          }
+        }}
+        onOpenTower={() => setScreen('WORLD_MAP')}
+      />
     </div>
   );
 }

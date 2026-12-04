@@ -1,0 +1,6 @@
+{
+  "name": "KanaQuest",
+  "description": "An HD-2D JRPG that teaches Japanese Hiragana & Katakana through turn-based tower combat.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

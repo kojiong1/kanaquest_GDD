@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type ReactNode } from 'react';
+import React, { useEffect, useState } from 'react';
 import { TitleScreen } from './components/TitleScreen';
 import { IntroCutscene } from './components/IntroCutscene';
 import { LobbyScreen } from './components/LobbyScreen';
@@ -8,309 +8,447 @@ import { BattleScreen } from './components/BattleScreen';
 import {
   DEFAULT_PLAYER_STATE,
   FIXED_MAX_HP,
-  getXpToNextLevel,
   PRESEEDED_TAKEN_NAMES,
+  getXpToNextLevel,
 } from './data/kanaData';
-import { AudioSettings, PlayerState, SpriteId, TowerFloor, TowerStageConfig } from './types/game';
+import {
+  AudioSettings,
+  PlayerState,
+  ScreenId,
+  SpriteId,
+  TowerFloor,
+  TowerStageConfig,
+} from './types/game';
+import { audioEngine } from './utils/audioEngine';
 
-type Screen = 'TITLE' | 'INTRO' | 'LOBBY' | 'WORLD_MAP' | 'HIRAGANA_TOWER' | 'BATTLE';
+const PLAYER_STORAGE_KEY = 'kanaquest_player_v1';
+const TAKEN_NAMES_KEY = 'kanaquest_taken_names_v1';
+const INTRO_SEEN_KEY = 'kanaquest_intro_seen_v1';
 
-const STORE_KEY = 'kanaquest.player.v2';
-const AUDIO_KEY = 'kanaquest.audio';
-
-function loadAudioSettings(): AudioSettings {
-  try {
-    const raw = localStorage.getItem(AUDIO_KEY);
-    if (raw) {
-      const parsed = JSON.parse(raw) as AudioSettings;
-      if (typeof parsed.volume === 'number' && typeof parsed.muted === 'boolean') return parsed;
-    }
-  } catch {
-    // fall through to defaults
-  }
-  return { volume: 70, muted: false };
+function getDateKey(date = new Date()): string {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
 }
 
-function loadPlayer(): PlayerState | null {
+function getYesterdayKey(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - 1);
+  return getDateKey(d);
+}
+
+function loadPlayerState(): PlayerState {
+  const today = getDateKey();
+  const yesterday = getYesterdayKey();
+
   try {
-    const raw = localStorage.getItem(STORE_KEY);
-    if (!raw) return null;
-    const p = JSON.parse(raw) as PlayerState;
-    if (typeof p.level !== 'number' || typeof p.xp !== 'number' || typeof p.hp !== 'number') {
-      return null;
+    const raw = localStorage.getItem(PLAYER_STORAGE_KEY);
+    if (!raw) {
+      return {
+        ...DEFAULT_PLAYER_STATE,
+        dailyStreak: 1,
+        lastActiveDate: today,
+      };
     }
-    return { ...DEFAULT_PLAYER_STATE, ...p };
+    const parsed = JSON.parse(raw) as Partial<PlayerState>;
+
+    let nextStreak = parsed.dailyStreak ?? 1;
+    let dailyQuestProgress = parsed.dailyQuestProgress ?? 0;
+    let dailyQuestClaimed = parsed.dailyQuestClaimed ?? false;
+
+    if (parsed.lastActiveDate !== today) {
+      if (parsed.lastActiveDate === yesterday) {
+        nextStreak = Math.max(1, nextStreak + 1);
+      } else {
+        nextStreak = 1;
+      }
+      dailyQuestProgress = 0;
+      dailyQuestClaimed = false;
+    }
+
+    return {
+      ...DEFAULT_PLAYER_STATE,
+      ...parsed,
+      maxHp: FIXED_MAX_HP,
+      hp: FIXED_MAX_HP,
+      starterBladeOwned: parsed.starterBladeOwned ?? true,
+      floorStagesCleared: parsed.floorStagesCleared ?? {},
+      scrollStudiedFloors: parsed.scrollStudiedFloors ?? [],
+      dailyStreak: nextStreak,
+      lastActiveDate: today,
+      dailyChestClaimedDate: parsed.dailyChestClaimedDate ?? null,
+      dailyQuestProgress,
+      dailyQuestClaimed,
+      kanaMastery: parsed.kanaMastery ?? {},
+    };
   } catch {
-    return null;
+    return {
+      ...DEFAULT_PLAYER_STATE,
+      dailyStreak: 1,
+      lastActiveDate: today,
+    };
   }
 }
 
-function PhoneFrame({ children }: { children: ReactNode }) {
-  return (
-    <div className="min-h-[100dvh] w-full bg-[#16123b] flex justify-center">
-      <div className="max-w-[430px] w-full h-[100dvh] mx-auto relative overflow-hidden shadow-2xl flex flex-col">
-        {children}
-      </div>
-    </div>
-  );
+function loadTakenNames(): string[] {
+  try {
+    const raw = localStorage.getItem(TAKEN_NAMES_KEY);
+    if (!raw) {
+      localStorage.setItem(TAKEN_NAMES_KEY, JSON.stringify(PRESEEDED_TAKEN_NAMES));
+      return PRESEEDED_TAKEN_NAMES;
+    }
+    const parsed = JSON.parse(raw) as string[];
+    return Array.from(new Set([...PRESEEDED_TAKEN_NAMES, ...parsed]));
+  } catch {
+    return PRESEEDED_TAKEN_NAMES;
+  }
 }
 
 export default function App() {
-  const [screen, setScreen] = useState<Screen>('TITLE');
-  const [player, setPlayer] = useState<PlayerState | null>(() => loadPlayer());
-  const [audioSettings, setAudioSettings] = useState<AudioSettings>(() => loadAudioSettings());
-  const [battle, setBattle] = useState<{ floor: number; stage: number } | null>(null);
+  const [screen, setScreen] = useState<ScreenId>('TITLE');
+  const [player, setPlayer] = useState<PlayerState>(loadPlayerState);
+  const [takenNames, setTakenNames] = useState<string[]>(loadTakenNames);
+  const [activeFloor, setActiveFloor] = useState<number>(1);
+  const [activeStage, setActiveStage] = useState<number>(1);
+  const [audioSettings, setAudioSettings] = useState<AudioSettings>(() =>
+    audioEngine.getSettings()
+  );
+
+  const todayKey = getDateKey();
+  const dailyChestClaimedToday = player.dailyChestClaimedDate === todayKey;
 
   useEffect(() => {
-    if (player) {
-      localStorage.setItem(STORE_KEY, JSON.stringify(player));
+    try {
+      localStorage.setItem(PLAYER_STORAGE_KEY, JSON.stringify(player));
+    } catch {
+      // Ignore storage quota errors
     }
   }, [player]);
 
   useEffect(() => {
-    localStorage.setItem(AUDIO_KEY, JSON.stringify(audioSettings));
-  }, [audioSettings]);
+    if (screen === 'TITLE' || screen === 'INTRO') {
+      audioEngine.startAmbience('title');
+    } else if (screen === 'LOBBY' || screen === 'WORLD_MAP' || screen === 'HIRAGANA_TOWER') {
+      audioEngine.startAmbience('camp');
+    } else if (screen === 'BATTLE') {
+      audioEngine.startAmbience('battle');
+    }
+  }, [screen]);
 
-  const takenNames = [...PRESEEDED_TAKEN_NAMES];
-
-  const startNewGame = () => {
-    setPlayer({ ...DEFAULT_PLAYER_STATE, lastActiveDate: new Date().toISOString().slice(0, 10) });
-    setScreen('INTRO');
+  const handleStartFromTitle = () => {
+    const introSeen = localStorage.getItem(INTRO_SEEN_KEY) === 'true';
+    if (player.registeredUsername || introSeen) {
+      setScreen('LOBBY');
+    } else {
+      setScreen('INTRO');
+    }
   };
 
-  const continueGame = () => {
-    if (player) setScreen('LOBBY');
+  const handleCompleteIntro = () => {
+    try {
+      localStorage.setItem(INTRO_SEEN_KEY, 'true');
+    } catch {
+      // Ignore
+    }
+    setScreen('LOBBY');
   };
 
-  const updatePlayer = useCallback((patch: Partial<PlayerState>) => {
-    setPlayer((prev) => (prev ? { ...prev, ...patch } : prev));
-  }, []);
-
-  const handleStageVictory = useCallback(
-    (
-      floor: TowerFloor,
-      stage: TowerStageConfig,
-      remainingPlayerHp: number
-    ): {
-      leveledUp: boolean;
-      newLevel: number;
-      unlockedKingSlime: boolean;
-      unlockedAzureSlime: boolean;
-    } => {
-      const current = player ?? DEFAULT_PLAYER_STATE;
-
-      let xp = current.xp + stage.rewardXp;
-      let level = current.level;
-      let leveledUp = false;
-      while (xp >= getXpToNextLevel(level)) {
-        xp -= getXpToNextLevel(level);
-        level += 1;
-        leveledUp = true;
+  const handleRegisterUsername = (name: string) => {
+    setPlayer((prev) => ({
+      ...prev,
+      registeredUsername: name,
+    }));
+    setTakenNames((prev) => {
+      const next = Array.from(new Set([...prev, name]));
+      try {
+        localStorage.setItem(TAKEN_NAMES_KEY, JSON.stringify(next));
+      } catch {
+        // Ignore
       }
+      return next;
+    });
+  };
 
-      const stageKey = floor.floor;
-      const prevStages = current.floorStagesCleared[stageKey] ?? 0;
-      const nextStages = Math.max(prevStages, stage.stage);
-      const floorComplete = nextStages >= 5;
+  const handleSaveAvatar = (spriteId: SpriteId) => {
+    setPlayer((prev) => ({
+      ...prev,
+      selectedAvatar: spriteId,
+    }));
+  };
 
-      const nextFloorCleared = floorComplete
-        ? Math.max(current.highestFloorCleared, floor.floor)
-        : current.highestFloorCleared;
-      const chapter1Cleared = current.chapter1Cleared || nextFloorCleared >= 10;
+  const handleVolumeChange = (val: number) => {
+    audioEngine.setVolume(val);
+    setAudioSettings(audioEngine.getSettings());
+  };
 
-      const prevDefeats = current.slimesDefeated;
-      const unlockedAzureSlime = prevDefeats < 5 && prevDefeats + 1 >= 5;
-      const unlockedKingSlime = !current.chapter1Cleared && chapter1Cleared;
+  const handleToggleMute = () => {
+    const next = audioEngine.toggleMute();
+    setAudioSettings(next);
+  };
 
-      setPlayer({
-        ...current,
-        level,
+  const handleClaimDailyQuest = () => {
+    setPlayer((prev) => {
+      if (prev.dailyQuestClaimed || prev.dailyQuestProgress < 5) return prev;
+      return {
+        ...prev,
+        gold: prev.gold + 50,
+        dailyQuestClaimed: true,
+      };
+    });
+  };
+
+  const handleClaimDailyChest = () => {
+    const today = getDateKey();
+    setPlayer((prev) => {
+      if (prev.dailyChestClaimedDate === today) return prev;
+      return {
+        ...prev,
+        gold: prev.gold + 30,
+        potions: prev.potions + 1,
+        dailyChestClaimedDate: today,
+      };
+    });
+  };
+
+  const handleBuyPotion = () => {
+    setPlayer((prev) => {
+      if (prev.gold < 25) return prev;
+      return { ...prev, gold: prev.gold - 25, potions: prev.potions + 1 };
+    });
+  };
+
+  const handleBuyScroll = () => {
+    setPlayer((prev) => {
+      if (prev.gold < 30) return prev;
+      return { ...prev, gold: prev.gold - 30, hintScrolls: prev.hintScrolls + 1 };
+    });
+  };
+
+  const handleBuyBladeUpgrade = (cost: number) => {
+    setPlayer((prev) => {
+      if (prev.gold < cost) return prev;
+      return { ...prev, gold: prev.gold - cost, attackBonus: prev.attackBonus + 4 };
+    });
+  };
+
+  const handleSellPotion = (sellPrice: number) => {
+    setPlayer((prev) => {
+      if (prev.potions <= 0) return prev;
+      return { ...prev, potions: prev.potions - 1, gold: prev.gold + sellPrice };
+    });
+  };
+
+  const handleSellScroll = (sellPrice: number) => {
+    setPlayer((prev) => {
+      if (prev.hintScrolls <= 0) return prev;
+      return { ...prev, hintScrolls: prev.hintScrolls - 1, gold: prev.gold + sellPrice };
+    });
+  };
+
+  const handleSellStarterBlade = (sellPrice: number) => {
+    setPlayer((prev) => {
+      if (prev.attackBonus <= 0 || !prev.starterBladeOwned) return prev;
+      return { ...prev, starterBladeOwned: false, gold: prev.gold + sellPrice };
+    });
+  };
+
+  const handleCompleteStudyScroll = (floorNumber: number) => {
+    setPlayer((prev) => {
+      if (prev.scrollStudiedFloors.includes(floorNumber)) return prev;
+      return {
+        ...prev,
+        scrollStudiedFloors: [...prev.scrollStudiedFloors, floorNumber],
+      };
+    });
+  };
+
+  // Starting a stage from Hiragana Tower starts with 100% HP
+  const handleStartBattleStage = (floorNum: number, stageNum: number) => {
+    setPlayer((prev) => ({
+      ...prev,
+      maxHp: FIXED_MAX_HP,
+      hp: FIXED_MAX_HP,
+    }));
+    setActiveFloor(floorNum);
+    setActiveStage(stageNum);
+    setScreen('BATTLE');
+  };
+
+  const handleKanaSuccess = (kanaChar: string) => {
+    setPlayer((prev) => ({
+      ...prev,
+      kanaMastery: {
+        ...prev.kanaMastery,
+        [kanaChar]: (prev.kanaMastery[kanaChar] ?? 0) + 1,
+      },
+    }));
+  };
+
+  const handleStageVictory = (
+    floor: TowerFloor,
+    stage: TowerStageConfig,
+    remainingHp: number
+  ) => {
+    let leveledUp = false;
+    let newLevel = player.level;
+    let xp = player.xp + stage.rewardXp;
+
+    while (xp >= getXpToNextLevel(newLevel)) {
+      xp -= getXpToNextLevel(newLevel);
+      newLevel += 1;
+      leveledUp = true;
+    }
+
+    const nextDefeatedCount = player.slimesDefeated + 1;
+    const unlockedAzureSlime = player.slimesDefeated < 5 && nextDefeatedCount >= 5;
+    const completedHiraganaTower = stage.isBoss && floor.floor === 10;
+    const unlockedKingSlime = !player.chapter1Cleared && Boolean(completedHiraganaTower);
+
+    setPlayer((prev) => {
+      const prevFloorStages = prev.floorStagesCleared[floor.floor] ?? 0;
+      const updatedFloorStages = Math.max(prevFloorStages, stage.stage);
+
+      return {
+        ...prev,
+        level: newLevel,
         xp,
-        gold: current.gold + stage.rewardGold,
-        hp: leveledUp ? FIXED_MAX_HP : Math.max(1, remainingPlayerHp),
-        slimesDefeated: prevDefeats + 1,
-        highestFloorCleared: nextFloorCleared,
-        floorStagesCleared: { ...current.floorStagesCleared, [stageKey]: nextStages },
-        chapter1Cleared,
-      });
+        maxHp: FIXED_MAX_HP,
+        hp: Math.min(FIXED_MAX_HP, Math.max(1, remainingHp)),
+        gold: prev.gold + stage.rewardGold,
+        slimesDefeated: prev.slimesDefeated + 1,
+        floorStagesCleared: {
+          ...prev.floorStagesCleared,
+          [floor.floor]: updatedFloorStages,
+        },
+        highestFloorCleared: stage.isBoss
+          ? Math.max(prev.highestFloorCleared, floor.floor)
+          : prev.highestFloorCleared,
+        chapter1Cleared: prev.chapter1Cleared || Boolean(completedHiraganaTower),
+        dailyQuestProgress: Math.min(5, prev.dailyQuestProgress + 1),
+      };
+    });
 
-      return { leveledUp, newLevel: level, unlockedKingSlime, unlockedAzureSlime };
-    },
-    [player]
-  );
+    return {
+      leveledUp,
+      newLevel,
+      unlockedKingSlime,
+      unlockedAzureSlime,
+    };
+  };
 
-  if (!player) {
-    return (
-      <PhoneFrame>
-        <TitleScreen
-          hasExistingSave={false}
-          onStart={startNewGame}
-          onReplayIntro={() => setScreen('INTRO')}
-        />
-      </PhoneFrame>
-    );
-  }
-
-  if (screen === 'INTRO') {
-    return (
-      <PhoneFrame>
-        <IntroCutscene
-          selectedAvatar={player.selectedAvatar as SpriteId}
-          onComplete={() => setScreen('LOBBY')}
-        />
-      </PhoneFrame>
-    );
-  }
-
-  if (screen === 'WORLD_MAP') {
-    return (
-      <PhoneFrame>
-        <WorldMapScreen
-          player={player}
-          onBackToCamp={() => setScreen('LOBBY')}
-          onEnterHiraganaTower={() => setScreen('HIRAGANA_TOWER')}
-        />
-      </PhoneFrame>
-    );
-  }
-
-  if (screen === 'HIRAGANA_TOWER') {
-    return (
-      <PhoneFrame>
-        <HiraganaTowerScreen
-          player={player}
-          onBackToLobby={() => setScreen('LOBBY')}
-          onCompleteStudyScroll={(floorNumber) => {
-            const current = player;
-            if (!current.scrollStudiedFloors.includes(floorNumber)) {
-              updatePlayer({
-                scrollStudiedFloors: [...current.scrollStudiedFloors, floorNumber],
-              });
-            }
-          }}
-          onStartBattleStage={(floorNumber, stageNumber) => {
-            setBattle({ floor: floorNumber, stage: stageNumber });
-            setScreen('BATTLE');
-          }}
-        />
-      </PhoneFrame>
-    );
-  }
-
-  if (screen === 'BATTLE' && battle) {
-    return (
-      <PhoneFrame>
-        <BattleScreen
-          key={`${battle.floor}-${battle.stage}`}
-          floorNumber={battle.floor}
-          stageNumber={battle.stage}
-          player={player}
-          audioSettings={audioSettings}
-          onVolumeChange={(val) => setAudioSettings((s) => ({ ...s, volume: val }))}
-          onToggleMute={() => setAudioSettings((s) => ({ ...s, muted: !s.muted }))}
-          onUsePotion={() => {
-            if (player.potions > 0) {
-              updatePlayer({ potions: player.potions - 1 });
-            }
-          }}
-          onUseScroll={() => {
-            if (player.hintScrolls > 0) {
-              updatePlayer({ hintScrolls: player.hintScrolls - 1 });
-            }
-          }}
-          onKanaSuccess={(kanaChar) => {
-            updatePlayer({
-              kanaMastery: {
-                ...player.kanaMastery,
-                [kanaChar]: (player.kanaMastery[kanaChar] ?? 0) + 1,
-              },
-              dailyQuestProgress: Math.min(5, player.dailyQuestProgress + 1),
-            });
-          }}
-          onStageVictory={handleStageVictory}
-          onBattleDefeat={() => {
-            updatePlayer({ hp: FIXED_MAX_HP });
-          }}
-          onAdvanceStage={(nextFloor, nextStage, carryHp) => {
-            updatePlayer({ hp: Math.max(1, carryHp) });
-            setBattle({ floor: nextFloor, stage: nextStage });
-          }}
-          onReturnToTower={() => setScreen('HIRAGANA_TOWER')}
-          onReturnToCamp={() => setScreen('LOBBY')}
-        />
-      </PhoneFrame>
-    );
-  }
+  const handleBattleDefeat = () => {
+    setPlayer((prev) => ({
+      ...prev,
+      hp: FIXED_MAX_HP,
+    }));
+  };
 
   return (
-    <PhoneFrame>
-      <LobbyScreen
-        player={player}
-        takenNames={takenNames}
-        audioSettings={audioSettings}
-        dailyChestClaimedToday={player.dailyChestClaimedDate === new Date().toISOString().slice(0, 10)}
-        onRegisterUsername={(name) => updatePlayer({ registeredUsername: name })}
-        onSaveAvatar={(spriteId) => updatePlayer({ selectedAvatar: spriteId })}
-        onVolumeChange={(val) => setAudioSettings((s) => ({ ...s, volume: val }))}
-        onToggleMute={() => setAudioSettings((s) => ({ ...s, muted: !s.muted }))}
-        onClaimDailyQuest={() => {
-          if (!player.dailyQuestClaimed && player.dailyQuestProgress >= 5) {
-            updatePlayer({
-              dailyQuestClaimed: true,
-              gold: player.gold + 60,
-            });
-          }
-        }}
-        onClaimDailyChest={() => {
-          if (player.dailyChestClaimedDate !== new Date().toISOString().slice(0, 10)) {
-            updatePlayer({
-              dailyChestClaimedDate: new Date().toISOString().slice(0, 10),
-              dailyStreak: player.dailyStreak + 1,
-              gold: player.gold + 40,
-              potions: player.potions + 1,
-            });
-          }
-        }}
-        onKanaSuccess={(kanaChar) => {
-          updatePlayer({
-            kanaMastery: {
-              ...player.kanaMastery,
-              [kanaChar]: (player.kanaMastery[kanaChar] ?? 0) + 1,
-            },
-          });
-        }}
-        onBuyPotion={() => {
-          if (player.gold >= 30) {
-            updatePlayer({ gold: player.gold - 30, potions: player.potions + 1 });
-          }
-        }}
-        onBuyScroll={() => {
-          if (player.gold >= 45) {
-            updatePlayer({ gold: player.gold - 45, hintScrolls: player.hintScrolls + 1 });
-          }
-        }}
-        onBuyBladeUpgrade={(cost) => {
-          if (player.gold >= cost) {
-            updatePlayer({ gold: player.gold - cost, attackBonus: player.attackBonus + 5 });
-          }
-        }}
-        onSellPotion={(sellPrice) => {
-          if (player.potions > 0) {
-            updatePlayer({ potions: player.potions - 1, gold: player.gold + sellPrice });
-          }
-        }}
-        onSellScroll={(sellPrice) => {
-          if (player.hintScrolls > 0) {
-            updatePlayer({ hintScrolls: player.hintScrolls - 1, gold: player.gold + sellPrice });
-          }
-        }}
-        onSellStarterBlade={(sellPrice) => {
-          if (player.starterBladeOwned) {
-            updatePlayer({ starterBladeOwned: false, gold: player.gold + sellPrice });
-          }
-        }}
-        onOpenTower={() => setScreen('WORLD_MAP')}
-      />
-    </PhoneFrame>
+    <div className="min-h-[100dvh] w-full bg-[#231d59] flex items-center justify-center">
+      {/* VIEWPORT LOCK (NO PC STRETCH): Handheld mobile frame */}
+      <div className="max-w-[430px] w-full h-[100dvh] mx-auto relative overflow-hidden bg-[#2e2773] shadow-2xl flex flex-col border-x border-white/15">
+        {screen === 'TITLE' && (
+          <TitleScreen
+            hasExistingSave={Boolean(player.registeredUsername)}
+            onStart={handleStartFromTitle}
+            onReplayIntro={() => setScreen('INTRO')}
+          />
+        )}
+
+        {screen === 'INTRO' && (
+          <IntroCutscene
+            selectedAvatar={player.selectedAvatar}
+            onComplete={handleCompleteIntro}
+          />
+        )}
+
+        {screen === 'LOBBY' && (
+          <LobbyScreen
+            player={player}
+            takenNames={takenNames}
+            audioSettings={audioSettings}
+            dailyChestClaimedToday={dailyChestClaimedToday}
+            onRegisterUsername={handleRegisterUsername}
+            onSaveAvatar={handleSaveAvatar}
+            onVolumeChange={handleVolumeChange}
+            onToggleMute={handleToggleMute}
+            onClaimDailyQuest={handleClaimDailyQuest}
+            onClaimDailyChest={handleClaimDailyChest}
+            onKanaSuccess={handleKanaSuccess}
+            onBuyPotion={handleBuyPotion}
+            onBuyScroll={handleBuyScroll}
+            onBuyBladeUpgrade={handleBuyBladeUpgrade}
+            onSellPotion={handleSellPotion}
+            onSellScroll={handleSellScroll}
+            onSellStarterBlade={handleSellStarterBlade}
+            onOpenTower={() => setScreen('HIRAGANA_TOWER')}
+          />
+        )}
+
+        {screen === 'WORLD_MAP' && (
+          <WorldMapScreen
+            player={player}
+            onBackToCamp={() => {
+              setPlayer((prev) => ({ ...prev, hp: FIXED_MAX_HP }));
+              setScreen('LOBBY');
+            }}
+            onEnterHiraganaTower={() => setScreen('HIRAGANA_TOWER')}
+          />
+        )}
+
+        {screen === 'HIRAGANA_TOWER' && (
+          <HiraganaTowerScreen
+            player={player}
+            onBackToLobby={() => {
+              setPlayer((prev) => ({ ...prev, hp: FIXED_MAX_HP }));
+              setScreen('LOBBY');
+            }}
+            onCompleteStudyScroll={handleCompleteStudyScroll}
+            onStartBattleStage={handleStartBattleStage}
+          />
+        )}
+
+        {screen === 'BATTLE' && (
+          <BattleScreen
+            floorNumber={activeFloor}
+            stageNumber={activeStage}
+            player={player}
+            audioSettings={audioSettings}
+            onVolumeChange={handleVolumeChange}
+            onToggleMute={handleToggleMute}
+            onUsePotion={() =>
+              setPlayer((prev) => ({ ...prev, potions: Math.max(0, prev.potions - 1) }))
+            }
+            onUseScroll={() =>
+              setPlayer((prev) => ({
+                ...prev,
+                hintScrolls: Math.max(0, prev.hintScrolls - 1),
+              }))
+            }
+            onKanaSuccess={handleKanaSuccess}
+            onStageVictory={handleStageVictory}
+            onBattleDefeat={handleBattleDefeat}
+            onAdvanceStage={(nextFloor, nextStage, carryHp) => {
+              setPlayer((prev) => ({
+                ...prev,
+                maxHp: FIXED_MAX_HP,
+                hp: Math.min(FIXED_MAX_HP, Math.max(1, carryHp)),
+              }));
+              setActiveFloor(nextFloor);
+              setActiveStage(nextStage);
+            }}
+            onReturnToTower={() => {
+              setPlayer((prev) => ({ ...prev, hp: FIXED_MAX_HP }));
+              setScreen('HIRAGANA_TOWER');
+            }}
+            onReturnToCamp={() => {
+              setPlayer((prev) => ({ ...prev, hp: FIXED_MAX_HP }));
+              setScreen('LOBBY');
+            }}
+          />
+        )}
+      </div>
+    </div>
   );
 }

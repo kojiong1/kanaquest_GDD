@@ -5,6 +5,7 @@ import {
   Crown,
   Flame,
   Footprints,
+  Lock,
   RotateCcw,
   ScrollText,
   Settings,
@@ -77,7 +78,7 @@ const BOSS_ARENA_THEMES: Record<number, BossArenaTheme> = {
   2: {
     gradient: 'from-[#091c4a] via-[#12388a] to-[#061230]',
     glowColor: 'rgba(96, 165, 250, 0.42)',
-    pedestalBg: 'from-[#1e3a8a]/85 via-[#1e293b]/90 to-[#0f172a]/95 border-sky-300/60',
+    pedestalBg: 'from-[#1e3a8a]/85 via-[#1e292b]/90 to-[#0f172a]/95 border-sky-300/60',
     particleColor: 'bg-sky-200/70',
     motif: 'crystals',
   },
@@ -202,13 +203,11 @@ function BattleArenaBackdrop({
       className={`pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-b ${theme.gradient} z-0`}
       aria-hidden="true"
     >
-      {/* Radial Elemental Aura */}
       <div
         className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-64 rounded-full blur-2xl"
         style={{ background: theme.glowColor }}
       />
 
-      {/* Floor-Specific Architectural / Elemental Motifs */}
       {(theme.motif === 'rays' || theme.motif === 'solar') && (
         <>
           <div
@@ -244,7 +243,6 @@ function BattleArenaBackdrop({
         </>
       )}
 
-      {/* Floating Sparks / Embers / Frost Dust */}
       {ARENA_PARTICLES.map((p, idx) => (
         <span
           key={idx}
@@ -342,6 +340,8 @@ export function BattleScreen({
     [floor, stageNumber]
   );
 
+  const isBossBattle = Boolean(stageConfig.isBoss) || stageNumber === 5;
+
   const [enemyHp, setEnemyHp] = useState(stageConfig.maxHp);
   const [playerHp, setPlayerHp] = useState(Math.max(1, player.hp));
   const [monsterTurnCountdown, setMonsterTurnCountdown] = useState(stageConfig.turnInterval);
@@ -360,6 +360,7 @@ export function BattleScreen({
   const [bagOpen, setBagOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [runConfirmOpen, setRunConfirmOpen] = useState(false);
+  const [bossWarningOpen, setBossWarningOpen] = useState(false);
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
 
   const [outcome, setOutcome] = useState<
@@ -399,6 +400,7 @@ export function BattleScreen({
     setTurnBusy(false);
     setBagOpen(false);
     setRunConfirmOpen(false);
+    setBossWarningOpen(false);
     setOutcome(null);
     setFloatingTexts([]);
   }, [floor, stageConfig]);
@@ -551,7 +553,7 @@ export function BattleScreen({
   };
 
   const handleReadHintScroll = () => {
-    if (player.hintScrolls <= 0 || turnBusy || outcome) {
+    if (isBossBattle || player.hintScrolls <= 0 || turnBusy || outcome) {
       audioEngine.playError();
       return;
     }
@@ -571,7 +573,7 @@ export function BattleScreen({
 
   const enemyHpPct = Math.max(0, Math.min(100, (enemyHp / stageConfig.maxHp) * 100));
   const playerHpPct = Math.max(0, Math.min(100, (playerHp / player.maxHp) * 100));
-  const totalBagItems = player.potions + player.hintScrolls;
+  const totalBagItems = player.potions + (isBossBattle ? 0 : player.hintScrolls);
   const isMonsterImminent = monsterTurnCountdown <= 1;
   const isTwoCharWord = question.target.char.length > 1;
   const totalAtk = FIXED_BASE_ATK + player.attackBonus;
@@ -580,278 +582,34 @@ export function BattleScreen({
 
   return (
     <div className="relative w-full h-full flex flex-col bg-[#17143b] overflow-hidden">
-      {/* ================= FIRST-PERSON BATTLE ARENA (~52% height) ================= */}
+      {/* ================= UPPER BATTLE STAGE (~52% height) ================= */}
       <div
         className={`relative h-[52%] w-full overflow-hidden flex flex-col justify-between z-10 ${
           shake ? 'animate-screen-shake' : ''
         }`}
       >
-        <BattleArenaBackdrop floorNumber={floor.floor} isBoss={Boolean(stageConfig.isBoss)} />
-        {/* Clean Top Header: Explicit Floor & Stage Location Badge Only */}
-        <div className="relative z-20 px-3 pt-3 flex items-center justify-center">
-          <div className="px-4 py-1.5 rounded-full bg-[#251f5e]/95 border-2 border-white/25 shadow-md flex items-center gap-1.5">
-            {stageConfig.isBoss && <Crown className="w-3.5 h-3.5 text-amber-300 shrink-0" />}
-            <span className="font-rpg text-xs font-bold tracking-wider text-amber-200 uppercase">
-              FLOOR {floor.floor} —{' '}
-              {stageConfig.isBoss ? 'BOSS STAGE' : `STAGE ${stageConfig.stage} / 5`}
-            </span>
-          </div>
-        </div>
+        <BattleArenaBackdrop floorNumber={floor.floor} isBoss={isBossBattle} />
 
-        {/* Center Stage: Crisp White Enemy Card + Centered Goblin/Guardian Sprite */}
-        <div className="relative flex-1 flex flex-col items-center justify-center z-20 pb-8 px-3">
-          {/* Enemy Status Box */}
-          <div className="bg-white text-slate-900 rounded-2xl px-3.5 py-2 mb-3 w-64 shadow-xl border-2 border-white">
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1.5 min-w-0">
-                {stageConfig.isBoss && (
-                  <Crown className="w-4 h-4 text-amber-500 shrink-0" />
-                )}
-                <span className="text-xs font-extrabold text-slate-900 truncate">
-                  {stageConfig.enemyName}
-                </span>
-                <span className="text-[10px] font-extrabold text-indigo-600 shrink-0 tabular-nums">
-                  Lv.{floor.floor}
-                </span>
-              </div>
-
-              {/* Minimalist Sword Icon + Remaining Turn Count */}
-              <div
-                aria-label={`Monster acts in ${monsterTurnCountdown} turns`}
-                className={`px-2 py-0.5 rounded-full border flex items-center gap-1 text-xs font-extrabold tabular-nums shrink-0 ${
-                  isMonsterImminent
-                    ? 'bg-rose-500 border-rose-600 text-white animate-pulse shadow-sm'
-                    : 'bg-amber-100 border-amber-300 text-amber-900'
-                }`}
-              >
-                <Sword className="w-3.5 h-3.5 shrink-0" />
-                <span>{monsterTurnCountdown}</span>
-              </div>
-            </div>
-
-            {/* Vivid Red Monster HP Bar */}
-            <div className="mt-1.5 flex items-center gap-2">
-              <div className="flex-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
-                <div
-                  className="h-full bg-gradient-to-r from-rose-500 to-red-500 rounded-full transition-all duration-300"
-                  style={{ width: `${enemyHpPct}%` }}
-                />
-              </div>
-              <span className="text-[10px] font-extrabold text-slate-600 tabular-nums shrink-0">
-                {enemyHp}/{stageConfig.maxHp}
-              </span>
-            </div>
-          </div>
-
-          {/* Centered Palette-Shifted Goblin / Guardian Sprite + Glowing Pedestal */}
-          <div className="relative mx-auto flex flex-col items-center justify-center z-20">
-            {/* Glowing Circular Stone/Light Pedestal (with Golden Boss Aura Ring on Stage 5) */}
-            {stageConfig.isBoss ? (
-              <>
-                <div
-                  className="pointer-events-none absolute -bottom-2.5 left-1/2 -translate-x-1/2 w-40 h-11 rounded-full border-2 border-amber-300/80 shadow-[0_0_24px_rgba(251,191,36,0.55)] animate-pulse"
-                  aria-hidden="true"
-                />
-                <div
-                  className={`pointer-events-none absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-32 h-8 rounded-full bg-gradient-to-b border shadow-inner ${bossTheme.pedestalBg}`}
-                  aria-hidden="true"
-                />
-              </>
-            ) : (
-              <div
-                className="pointer-events-none absolute -bottom-1.5 left-1/2 -translate-x-1/2 w-32 h-8 rounded-full bg-gradient-to-b from-indigo-300/30 via-indigo-900/70 to-slate-950/90 border border-indigo-200/45 shadow-[0_0_18px_rgba(165,180,252,0.35)]"
-                aria-hidden="true"
-              />
-            )}
-
-            <div
-              className={`relative z-10 transition-transform duration-150 ${
-                monsterLunge ? 'scale-125 translate-y-4' : ''
-              }`}
-            >
-              <GoblinSprite
-                role={stageConfig.role}
-                paletteId={floor.paletteId}
-                fillContainer
-                hit={enemyHit}
-                className={`${stageConfig.isBoss ? 'w-32 h-32' : 'w-28 h-28'} mx-auto z-20`}
-              />
-            </div>
-
-            {/* Pixel Sword Slash Arc Effect */}
-            {slashVisible && (
-              <svg
-                viewBox="0 0 64 64"
-                className="absolute inset-0 w-full h-full z-30 animate-slash pointer-events-none"
-                aria-hidden="true"
-              >
-                <path
-                  d="M10 50 Q 34 26 56 10 L 50 22 Q 30 34 16 54 Z"
-                  fill="#fef08a"
-                  stroke="#f59e0b"
-                  strokeWidth="2"
-                />
-              </svg>
-            )}
-
-            {/* Floating Player Attack Damage */}
-            {floatingTexts
-              .filter((f) => f.target === 'enemy')
-              .map((f) => (
-                <span
-                  key={f.id}
-                  className="absolute -top-4 left-1/2 -translate-x-1/2 z-40 font-rpg text-xl font-extrabold text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] whitespace-nowrap animate-damage-float pointer-events-none"
-                >
-                  {f.text}
-                </span>
-              ))}
-          </div>
-        </div>
-
-        {/* Bottom-Left Brief Kana Lesson Callout on Wrong Answer */}
-        {lessonFeedback && (
-          <div className="absolute bottom-2.5 left-3 z-30 pointer-events-none">
-            <div className="px-3 py-1.5 rounded-xl bg-emerald-500 text-white text-xs font-extrabold shadow-lg border-2 border-white">
-              {lessonFeedback}
-            </div>
-          </div>
-        )}
-
-        {/* Bottom-Right Player Status Box */}
-        <div className="absolute bottom-2.5 right-3 z-30 w-[178px]">
-          <div className="relative bg-white text-slate-900 rounded-2xl px-3 py-2 shadow-lg border-2 border-white">
-            {floatingTexts
-              .filter((f) => f.target === 'player')
-              .map((f) => (
-                <span
-                  key={f.id}
-                  className="absolute -top-6 right-2 z-40 font-rpg text-base font-extrabold text-emerald-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)] whitespace-nowrap animate-damage-float pointer-events-none"
-                >
-                  {f.text}
-                </span>
-              ))}
-            <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-900">
-              <span className="truncate">{player.registeredUsername ?? 'Traveler'}</span>
-              <span className="text-indigo-600 shrink-0 tabular-nums">Lv.{player.level}</span>
-            </div>
-            <div className="mt-1 h-2.5 bg-slate-200 rounded-full overflow-hidden">
-              <div
-                className={`h-full rounded-full transition-all duration-300 ${
-                  playerHpPct > 35
-                    ? 'bg-gradient-to-r from-emerald-400 to-teal-500'
-                    : 'bg-gradient-to-r from-rose-500 to-red-500'
-                }`}
-                style={{ width: `${playerHpPct}%` }}
-              />
-            </div>
-            <div className="mt-0.5 text-[10px] font-bold text-slate-500 text-right tabular-nums">
-              HP {playerHp}/{player.maxHp}
-            </div>
-          </div>
-        </div>
-      </div>
-
-      {/* ================= LOWER COMMAND DECK (~48% height) ================= */}
-      <div className="relative z-20 h-[48%] w-full bg-[#251f5e]/95 border-t-2 border-white/20 rounded-t-3xl p-3 flex flex-col justify-between shadow-[0_-8px_24px_rgba(12,8,44,0.35)]">
-        {/* Prompt Instruction Strip with Player ATK */}
-        <div className="flex items-center justify-between text-[11px] font-bold px-1 mb-2 shrink-0">
-          <span className="uppercase tracking-wider text-amber-300">
-            {isTwoCharWord ? 'Read the 2-Kana Word' : 'Tap the Matching Romaji'}
-          </span>
-          <span className="px-2.5 py-0.5 rounded-full bg-white/15 border border-amber-300/45 font-rpg text-xs font-bold text-amber-200 tabular-nums shrink-0">
-            ATK <span className="text-white">{totalAtk}</span>
-          </span>
-        </div>
-
-        {/* Main Split Deck: Left Crisp White Target Kana Card (~38%) + Right 2x2 Glossy Buttons (~62%) */}
-        <div className="flex-1 min-h-0 flex items-stretch gap-2.5">
-          {/* LEFT SIDE: White Target Kana Card with Audio Speaker Button */}
-          <div className="w-[38%] shrink-0 bg-white text-slate-900 border-2 border-white rounded-2xl flex flex-col items-center justify-between py-2.5 px-2 shadow-xl">
-            <span className="px-2.5 py-0.5 rounded-full bg-indigo-100 text-[10px] font-extrabold uppercase tracking-wider text-indigo-700">
-              READ
-            </span>
-
-            <span
-              className={`font-kana font-bold leading-none text-slate-950 text-center my-auto ${
-                isTwoCharWord ? 'text-4xl tracking-tight' : 'text-5xl'
-              }`}
-            >
-              {question.target.char}
-            </span>
-
-            <button
-              type="button"
-              onClick={() => audioEngine.speakKana(question.target.char)}
-              aria-label="Hear Kana pronunciation"
-              className="px-3 py-1 rounded-full bg-blue-500 hover:bg-blue-600 text-white text-[10px] font-extrabold inline-flex items-center gap-1 shadow-sm cursor-pointer active:scale-95 transition-transform"
-            >
-              <Volume2 className="w-3.5 h-3.5" />
-              <span>Audio</span>
-            </button>
-          </div>
-
-          {/* RIGHT SIDE: 2x2 Glossy 3D Tactile Answer Buttons */}
-          <div className="flex-1 grid grid-cols-2 grid-rows-2 gap-2">
-            {question.choices.map((romaji, idx) => {
-              const isDisabled = disabledChoices.includes(romaji);
-              const isWrong = wrongFlashChoice === romaji;
-              const isCorrectReveal = correctFlashChoice === romaji;
-
-              return (
-                <button
-                  key={`${romaji}-${idx}`}
-                  type="button"
-                  disabled={isDisabled || turnBusy || Boolean(outcome)}
-                  onClick={() => handleAnswer(romaji)}
-                  className={`rounded-2xl border-2 border-b-[5px] flex items-center justify-center transition-all shadow-md ${
-                    isWrong
-                      ? 'bg-rose-500 border-rose-700 text-white scale-[0.98]'
-                      : isCorrectReveal
-                      ? 'bg-emerald-500 border-emerald-700 text-white'
-                      : isDisabled
-                      ? 'bg-white/20 border-white/10 text-white/35 opacity-45 cursor-not-allowed'
-                      : 'bg-white border-indigo-200 border-b-indigo-300 text-indigo-950 hover:bg-indigo-50 active:translate-y-0.5 active:border-b-2 cursor-pointer'
-                  }`}
-                >
-                  <span className="font-rpg font-bold text-lg px-2 text-center break-words leading-tight">
-                    {romaji}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {/* BOTTOM UTILITY BAR (BAG + RUN + Settings Gear) */}
-        <div className="mt-2.5 flex items-center gap-2 shrink-0">
+        {/* Top Battle Pill Bar */}
+        <div className="relative z-20 flex items-center justify-between gap-2 px-3 pt-2.5">
           <button
             type="button"
-            disabled={turnBusy || Boolean(outcome)}
-            onClick={() => {
-              audioEngine.playTick();
-              setBagOpen(true);
-            }}
-            className="flex-1 min-h-[44px] h-11 rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] hover:brightness-105 active:translate-y-0.5 active:border-b-2 disabled:opacity-50 transition-all border-2 border-[#ea580c] border-b-4 shadow-md flex items-center justify-center gap-2 text-white font-rpg text-sm font-bold tracking-wide cursor-pointer"
-          >
-            <Backpack className="w-4 h-4 shrink-0" />
-            <span>BAG</span>
-            <span className="px-2 py-0.5 rounded-full bg-white text-orange-700 text-xs font-extrabold tabular-nums">
-              {totalBagItems}
-            </span>
-          </button>
-
-          <button
-            type="button"
-            disabled={turnBusy || Boolean(outcome)}
             onClick={() => {
               audioEngine.playTick();
               setRunConfirmOpen(true);
             }}
-            className="flex-1 min-h-[44px] h-11 rounded-2xl bg-gradient-to-b from-rose-500 to-rose-600 hover:brightness-105 active:translate-y-0.5 active:border-b-2 disabled:opacity-50 transition-all border-2 border-rose-800 border-b-4 shadow-md flex items-center justify-center gap-2 text-white font-rpg text-sm font-bold tracking-wide cursor-pointer"
+            className="min-h-[34px] px-2.5 py-1 rounded-full bg-black/45 hover:bg-black/65 border border-white/20 text-white/90 flex items-center gap-1 text-[11px] font-extrabold tracking-wide cursor-pointer backdrop-blur-xs transition-colors"
           >
-            <Footprints className="w-4 h-4 shrink-0" />
+            <Footprints className="w-3.5 h-3.5 text-amber-300" />
             <span>RUN</span>
           </button>
+
+          <div className="px-3 py-1 rounded-full bg-black/45 border border-white/20 backdrop-blur-xs flex items-center gap-1.5 text-[11px] font-rpg font-bold text-amber-200 tracking-wide">
+            {isBossBattle && <Crown className="w-3.5 h-3.5 text-amber-300" />}
+            <span>
+              F{floor.floor} · {isBossBattle ? 'BOSS STAGE' : `STAGE ${stageNumber}/5`}
+            </span>
+          </div>
 
           <button
             type="button"
@@ -860,137 +618,319 @@ export function BattleScreen({
               setSettingsOpen(true);
             }}
             aria-label="Battle Settings"
-            className="w-11 h-11 shrink-0 rounded-2xl bg-white/15 hover:bg-white/25 border-2 border-white/25 flex items-center justify-center text-white active:scale-95 shadow-md transition-all cursor-pointer"
+            className="w-8 h-8 rounded-full bg-black/45 hover:bg-black/65 border border-white/20 text-white flex items-center justify-center cursor-pointer backdrop-blur-xs transition-colors"
           >
-            <Settings className="w-5 h-5" />
+            <Settings className="w-4 h-4" />
           </button>
         </div>
 
-        {/* IN-BATTLE BAG DRAWER */}
-        {bagOpen && (
-          <div className="absolute inset-0 z-40 bg-white text-slate-900 rounded-t-3xl p-4 flex flex-col justify-between shadow-2xl">
-            <div>
-              <div className="flex items-center justify-between mb-3">
-                <h3 className="font-rpg text-base font-bold text-indigo-950 tracking-wide">
-                  BATTLE BAG
-                </h3>
-                <button
-                  type="button"
-                  onClick={() => {
-                    audioEngine.playTick();
-                    setBagOpen(false);
-                  }}
-                  aria-label="Close bag"
-                  className="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
-                >
-                  <X className="w-4 h-4" />
-                </button>
+        {/* Enemy HUD Card */}
+        <div className="relative z-20 px-3 mt-1.5">
+          <div className="mx-auto max-w-[330px] rounded-2xl bg-[#120f30]/85 border border-white/20 px-3 py-2 shadow-lg backdrop-blur-xs">
+            <div className="flex items-center justify-between gap-2 mb-1">
+              <div className="flex items-center gap-1.5 min-w-0">
+                {isBossBattle && (
+                  <span className="px-1.5 py-0.2 rounded-sm bg-rose-600 text-[9px] font-black text-white uppercase tracking-wider shrink-0">
+                    BOSS
+                  </span>
+                )}
+                <span className="font-rpg text-xs font-bold text-white truncate">
+                  {stageConfig.enemyName}
+                </span>
               </div>
 
-              <div className="space-y-2.5">
-                <button
-                  type="button"
-                  disabled={player.potions <= 0 || playerHp >= player.maxHp}
-                  onClick={handleDrinkPotion}
-                  className={`w-full p-3 rounded-2xl border-2 flex items-center justify-between gap-2 text-left transition-all ${
-                    player.potions > 0 && playerHp < player.maxHp
-                      ? 'bg-emerald-50 border-emerald-300 hover:bg-emerald-100 cursor-pointer'
-                      : 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-emerald-100 text-emerald-600 flex items-center justify-center">
-                      <Flame className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-extrabold text-slate-900">
-                        Health Potion ({player.potions})
-                      </div>
-                      <div className="text-[11px] font-medium text-slate-500">
-                        Restore +50 HP without spending your turn
-                      </div>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-emerald-500 text-white text-xs font-extrabold">
-                    USE
-                  </span>
-                </button>
-
-                <button
-                  type="button"
-                  disabled={player.hintScrolls <= 0}
-                  onClick={handleReadHintScroll}
-                  className={`w-full p-3 rounded-2xl border-2 flex items-center justify-between gap-2 text-left transition-all ${
-                    player.hintScrolls > 0
-                      ? 'bg-sky-50 border-sky-300 hover:bg-sky-100 cursor-pointer'
-                      : 'bg-slate-100 border-slate-200 opacity-55 cursor-not-allowed'
-                  }`}
-                >
-                  <div className="flex items-center gap-2.5">
-                    <div className="w-9 h-9 rounded-xl bg-sky-100 text-sky-600 flex items-center justify-center">
-                      <ScrollText className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <div className="text-xs font-extrabold text-slate-900">
-                        Hint Scroll ({player.hintScrolls})
-                      </div>
-                      <div className="text-[11px] font-medium text-slate-500">
-                        Eliminate 2 wrong choices without spending your turn
-                      </div>
-                    </div>
-                  </div>
-                  <span className="px-2.5 py-1 rounded-full bg-blue-500 text-white text-xs font-extrabold">
-                    USE
-                  </span>
-                </button>
-              </div>
+              <span
+                className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold tabular-nums shrink-0 flex items-center gap-1 ${
+                  isMonsterImminent
+                    ? 'bg-rose-500 text-white animate-pulse'
+                    : 'bg-white/15 text-amber-200'
+                }`}
+              >
+                <Flame className="w-3 h-3" />
+                <span>ATK IN {monsterTurnCountdown}</span>
+              </span>
             </div>
 
-            <button
-              type="button"
-              onClick={() => {
-                audioEngine.playTick();
-                setBagOpen(false);
-              }}
-              className="w-full min-h-[42px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-700 cursor-pointer"
-            >
-              Back to Battle
-            </button>
+            {/* Enemy HP Bar */}
+            <div className="w-full h-3 rounded-full bg-slate-950/90 border border-white/15 overflow-hidden p-0.5">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  isBossBattle
+                    ? 'bg-gradient-to-r from-rose-600 via-red-500 to-amber-400'
+                    : 'bg-gradient-to-r from-rose-500 to-orange-400'
+                }`}
+                style={{ width: `${enemyHpPct}%` }}
+              />
+            </div>
+
+            <div className="flex items-center justify-between text-[10px] font-extrabold text-slate-300 mt-1 tabular-nums">
+              <span>
+                HP {enemyHp} / {stageConfig.maxHp}
+              </span>
+              <span className="text-rose-300">DMG {stageConfig.atk}</span>
+            </div>
           </div>
-        )}
+        </div>
+
+        {/* Monster / Boss Sprite Center Stage */}
+        <div className="relative z-20 flex-1 flex flex-col items-center justify-center pb-2">
+          <div
+            className={`relative transition-transform duration-200 ${
+              enemyHit ? 'scale-90 brightness-150' : ''
+            } ${monsterLunge ? 'translate-y-4 scale-110' : ''}`}
+          >
+            <GoblinSprite
+  role={stageConfig.role}
+  paletteId={floor.paletteId}
+  size={isBossBattle ? 118 : 96}
+/>
+
+            {slashVisible && (
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
+                <div className="w-24 h-1.5 bg-amber-200 rounded-full rotate-[-35deg] shadow-[0_0_16px_#fde047]" />
+              </div>
+            )}
+
+            {floatingTexts
+              .filter((f) => f.target === 'enemy')
+              .map((f) => (
+                <span
+                  key={f.id}
+                  className="pointer-events-none absolute -top-4 left-1/2 -translate-x-1/2 font-rpg text-lg font-black text-amber-300 drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)] animate-bounce"
+                >
+                  {f.text}
+                </span>
+              ))}
+          </div>
+
+          {/* Arena Pedestal */}
+          <div
+            className={`w-36 h-4 -mt-2 rounded-full bg-gradient-to-b border shadow-md ${
+              isBossBattle
+                ? bossTheme.pedestalBg
+                : 'from-indigo-900/80 to-slate-950/90 border-indigo-400/40'
+            }`}
+          />
+        </div>
       </div>
 
-      {/* ================= MID-BATTLE SETTINGS MODAL ================= */}
-      {settingsOpen && (
-        <SettingsModal
-          audioSettings={audioSettings}
-          onVolumeChange={onVolumeChange}
-          onToggleMute={onToggleMute}
-          onClose={() => setSettingsOpen(false)}
-        />
+      {/* ================= LOWER COMBAT DECK (~48% height) ================= */}
+      <div className="relative z-20 flex-1 min-h-0 bg-white rounded-t-3xl border-t-4 border-indigo-200 px-3.5 pt-3 pb-3 flex flex-col justify-between shadow-[0_-10px_30px_rgba(10,8,38,0.45)]">
+        {/* Player Status Strip */}
+        <div className="flex items-center justify-between gap-2 bg-slate-100 rounded-2xl px-3 py-2 border border-slate-200">
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-800 mb-1 tabular-nums">
+            <span className="truncate">
+  {player.registeredUsername || 'HERO'} · LV.{player.level}
+</span>
+              <span className="text-emerald-700">
+                {playerHp}/{player.maxHp} HP
+              </span>
+            </div>
+            <div className="w-full h-2.5 rounded-full bg-slate-300 overflow-hidden">
+              <div
+                className={`h-full rounded-full transition-all duration-300 ${
+                  playerHpPct <= 25
+                    ? 'bg-rose-500'
+                    : 'bg-gradient-to-r from-emerald-500 to-lime-400'
+                }`}
+                style={{ width: `${playerHpPct}%` }}
+              />
+            </div>
+          </div>
+
+          <div className="px-2.5 py-1 rounded-xl bg-indigo-100 border border-indigo-200 flex items-center gap-1 text-[11px] font-extrabold text-indigo-900 shrink-0 tabular-nums">
+            <Sword className="w-3.5 h-3.5 text-indigo-600" />
+            <span>{totalAtk}</span>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.playTick();
+              setBagOpen((prev) => !prev);
+            }}
+            className="relative min-h-[36px] px-2.5 py-1 rounded-xl bg-amber-100 hover:bg-amber-200 border border-amber-300 text-amber-950 flex items-center gap-1 text-xs font-extrabold cursor-pointer shrink-0 transition-colors"
+          >
+            <Backpack className="w-4 h-4 text-amber-700" />
+            <span>BAG</span>
+            {totalBagItems > 0 && (
+              <span className="ml-0.5 px-1.5 py-0.2 rounded-full bg-amber-600 text-white text-[10px] font-black tabular-nums">
+                {totalBagItems}
+              </span>
+            )}
+          </button>
+
+          {floatingTexts
+            .filter((f) => f.target === 'player')
+            .map((f) => (
+              <span
+                key={f.id}
+                className="pointer-events-none absolute -top-5 right-6 font-rpg text-base font-black text-emerald-500 drop-shadow-xs animate-bounce"
+              >
+                {f.text}
+              </span>
+            ))}
+        </div>
+
+        {/* Kana Prompt Card */}
+        <div className="my-2 flex-1 min-h-0 rounded-2xl bg-gradient-to-b from-indigo-50 to-white border-2 border-indigo-200 flex flex-col items-center justify-center px-3 py-2 relative">
+          <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-500 mb-0.5">
+            {isTwoCharWord ? 'READ THE WORD' : 'READ THE HIRAGANA'}
+          </span>
+
+          <div
+            className={`font-kana font-black text-indigo-950 leading-none select-none ${
+              isTwoCharWord ? 'text-4xl' : 'text-5xl'
+            }`}
+          >
+            {question.target.char}
+          </div>
+
+          {lessonFeedback ? (
+            <div className="mt-1.5 px-3 py-0.5 rounded-full bg-rose-100 border border-rose-300 text-rose-800 text-xs font-extrabold">
+              {lessonFeedback}
+            </div>
+          ) : (
+            <div className="mt-1 text-[11px] font-bold text-slate-400">
+              Select the matching romaji to strike!
+            </div>
+          )}
+        </div>
+
+        {/* 4 Romaji Choice Buttons */}
+        <div className="grid grid-cols-2 gap-2">
+          {question.choices.map((choice) => {
+            const isDisabled = disabledChoices.includes(choice);
+            const isWrong = wrongFlashChoice === choice;
+            const isCorrect = correctFlashChoice === choice;
+
+            return (
+              <button
+                key={choice}
+                type="button"
+                disabled={turnBusy || isDisabled || Boolean(outcome)}
+                onClick={() => handleAnswer(choice)}
+                className={`min-h-[48px] rounded-2xl border-2 border-b-4 font-rpg text-base font-bold tracking-wide transition-all flex items-center justify-center ${
+                  isCorrect
+                    ? 'bg-emerald-500 border-emerald-700 text-white scale-[1.02]'
+                    : isWrong
+                    ? 'bg-rose-500 border-rose-700 text-white'
+                    : isDisabled
+                    ? 'bg-slate-100 border-slate-200 text-slate-300 line-through cursor-not-allowed'
+                    : 'bg-indigo-600 hover:bg-indigo-500 active:translate-y-0.5 active:border-b-2 border-indigo-800 text-white cursor-pointer shadow-xs'
+                }`}
+              >
+                {choice}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* ================= BAG DRAWER OVERLAY ================= */}
+      {bagOpen && !outcome && (
+        <div className="absolute inset-x-3 bottom-3 z-40 rounded-3xl bg-white border-2 border-amber-300 p-4 shadow-[0_14px_34px_rgba(15,12,48,0.45)]">
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-1.5">
+              <Backpack className="w-4 h-4 text-amber-600" />
+              <h3 className="font-rpg text-sm font-bold text-slate-900">BATTLE POUCH</h3>
+            </div>
+            <button
+              type="button"
+              onClick={() => setBagOpen(false)}
+              className="w-7 h-7 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 cursor-pointer"
+            >
+              <X className="w-4 h-4" />
+            </button>
+          </div>
+
+          <div className="space-y-2">
+            {/* Healing Potion */}
+            <button
+              type="button"
+              disabled={player.potions <= 0 || playerHp >= player.maxHp || turnBusy}
+              onClick={handleDrinkPotion}
+              className="w-full p-2.5 rounded-2xl border-2 border-emerald-200 bg-emerald-50 hover:bg-emerald-100 disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-between text-left cursor-pointer transition-colors"
+            >
+              <div>
+                <div className="text-xs font-extrabold text-emerald-950">
+                  Healing Potion (+50 HP)
+                </div>
+                <div className="text-[11px] font-semibold text-emerald-700">
+                  Restores health immediately without spending a turn
+                </div>
+              </div>
+              <span className="px-2.5 py-1 rounded-xl bg-emerald-600 text-white text-xs font-black tabular-nums">
+                x{player.potions}
+              </span>
+            </button>
+
+            {/* Hint Scroll (Sealed in Boss Battle) */}
+            <button
+              type="button"
+              disabled={isBossBattle || player.hintScrolls <= 0 || turnBusy}
+              onClick={() => {
+                if (isBossBattle) {
+                  setBossWarningOpen(true);
+                  return;
+                }
+                handleReadHintScroll();
+              }}
+              className={`relative overflow-hidden w-full p-2.5 rounded-2xl border-2 flex items-center justify-between text-left transition-colors ${
+                isBossBattle
+                  ? 'border-rose-300 bg-slate-100 opacity-75 cursor-not-allowed'
+                  : 'border-sky-200 bg-sky-50 hover:bg-sky-100 disabled:opacity-50 disabled:cursor-not-allowed cursor-pointer'
+              }`}
+            >
+              <div>
+                <div className="flex items-center gap-1.5 text-xs font-extrabold text-sky-950">
+                  <ScrollText className="w-3.5 h-3.5 text-sky-600" />
+                  <span>Hint Scroll (Eliminate 2 Wrong)</span>
+                </div>
+                <div className="text-[11px] font-semibold text-sky-700">
+                  {isBossBattle
+                    ? 'Sealed by Boss aura during Stage 5!'
+                    : 'Removes two incorrect romaji choices'}
+                </div>
+              </div>
+
+              {isBossBattle ? (
+                <span className="px-2 py-0.5 rounded-sm bg-rose-600 text-white text-[10px] font-black tracking-wider uppercase flex items-center gap-1">
+                  <Lock className="w-3 h-3" />
+                  SEALED
+                </span>
+              ) : (
+                <span className="px-2.5 py-1 rounded-xl bg-sky-600 text-white text-xs font-black tabular-nums">
+                  x{player.hintScrolls}
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
       )}
 
       {/* ================= RUN CONFIRMATION MODAL ================= */}
       {runConfirmOpen && (
-        <div className="absolute inset-0 z-50 bg-[#1a1545]/75 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-[350px] bg-white text-slate-900 rounded-3xl p-5 text-center shadow-[0_18px_42px_rgba(12,8,44,0.55)] border-2 border-white">
-            <h3 className="font-rpg text-base font-bold text-indigo-950 tracking-wide mb-2">
-              RETREAT FROM BATTLE
+        <div className="absolute inset-0 z-50 bg-[#120e36]/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-[320px] rounded-3xl bg-white p-5 text-center border-2 border-slate-200 shadow-2xl">
+            <h3 className="font-rpg text-base font-bold text-slate-900 mb-1.5">
+              RETREAT FROM BATTLE?
             </h3>
-            <p className="text-sm font-medium text-slate-600 leading-relaxed mb-5">
-              Are you sure you would like to return to the camp?
+            <p className="text-xs font-semibold text-slate-600 mb-4">
+              Your current stage progress will be lost and you will return to the Hiragana Tower.
             </p>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-2 gap-2.5">
               <button
                 type="button"
                 onClick={() => {
-                  audioEngine.playConfirm();
+                  audioEngine.playTick();
                   setRunConfirmOpen(false);
-                  onReturnToCamp();
+                  onReturnToTower();
                 }}
-                className="min-h-[44px] py-2.5 rounded-2xl bg-rose-500 hover:brightness-105 active:translate-y-0.5 border-2 border-rose-700 border-b-4 text-white font-rpg text-sm font-bold tracking-wide transition-all cursor-pointer"
+                className="min-h-[42px] rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-rpg text-xs font-bold cursor-pointer"
               >
-                YES
+                RETREAT
               </button>
               <button
                 type="button"
@@ -998,138 +938,132 @@ export function BattleScreen({
                   audioEngine.playTick();
                   setRunConfirmOpen(false);
                 }}
-                className="min-h-[44px] py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:translate-y-0.5 border-2 border-slate-300 border-b-4 text-slate-800 font-rpg text-sm font-bold tracking-wide transition-all cursor-pointer"
+                className="min-h-[42px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-rpg text-xs font-bold cursor-pointer"
               >
-                NO
+                STAY
               </button>
             </div>
           </div>
         </div>
       )}
 
-      {/* ================= VICTORY / DEFEAT OVERLAY ================= */}
+      {/* ================= VICTORY / DEFEAT MODAL ================= */}
       {outcome && (
-        <div className="absolute inset-0 z-50 bg-[#1a1545]/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-[360px] bg-white text-slate-900 rounded-3xl p-5 text-center shadow-[0_18px_42px_rgba(12,8,44,0.55)] border-2 border-white">
-            {outcome.type === 'victory' ? (
-              <>
-                <span className="inline-block px-3 py-1 rounded-full bg-emerald-100 text-emerald-700 text-xs font-extrabold uppercase tracking-wider mb-1.5">
-                  {stageConfig.isBoss
-                    ? floor.floor === 10
-                      ? 'Hiragana Tower Mastered!'
-                      : `Floor ${floor.floor} Cleared!`
-                    : `Stage ${stageConfig.stage} / 5 Cleared`}
-                </span>
-                <h2 className="font-rpg text-2xl font-bold text-indigo-950 tracking-wide mb-3">
-                  VICTORY!
-                </h2>
+        <div className="absolute inset-0 z-50 bg-[#120e36]/85 backdrop-blur-xs flex items-center justify-center p-4">
+          {outcome.type === 'victory' ? (
+            <div className="w-full max-w-[340px] rounded-3xl bg-white p-5 text-center border-2 border-amber-300 shadow-2xl">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-100 border border-amber-300 text-amber-600 flex items-center justify-center mb-2">
+                <Crown className="w-6 h-6" />
+              </div>
+              <h3 className="font-rpg text-lg font-bold text-indigo-950">STAGE CLEARED!</h3>
+              <p className="text-xs font-bold text-slate-600 mt-1">
+                Defeated {stageConfig.enemyName}
+              </p>
 
-                <div className="bg-slate-50 border border-slate-200 rounded-2xl p-3 mb-3 space-y-2 text-xs font-bold">
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>Gold Earned</span>
-                    <span className="flex items-center gap-1 font-extrabold text-amber-600 tabular-nums">
-                      <PixelCoin size={14} />+{stageConfig.rewardGold} G
-                    </span>
-                  </div>
-                  <div className="flex items-center justify-between text-slate-700">
-                    <span>Experience</span>
-                    <span className="font-extrabold text-blue-600 tabular-nums">
-                      +{stageConfig.rewardXp} XP
-                    </span>
-                  </div>
+              <div className="my-3 rounded-2xl bg-amber-50 border border-amber-200 p-3 flex items-center justify-around text-xs font-extrabold">
+                <div className="flex items-center gap-1 text-amber-800">
+                  <PixelCoin size={16} />
+                  <div className="my-3 rounded-2xl bg-amber-50 border border-amber-200 p-3 flex items-center justify-around text-xs font-extrabold">
+  <div className="flex items-center gap-1 text-amber-800">
+    <PixelCoin size={16} />
+    <span>+{stageConfig.rewardGold}G</span>
+  </div>
+  </div>
+  <div className="text-indigo-800">+{stageConfig.rewardXp} XP</div>
+  </div>
+              </div>
+
+              {outcome.leveledUp && (
+                <div className="mb-3 px-3 py-1.5 rounded-xl bg-emerald-100 border border-emerald-300 text-emerald-900 text-xs font-extrabold">
+                  LEVEL UP! Reached Level {outcome.newLevel}!
                 </div>
+              )}
 
-                {outcome.leveledUp && (
-                  <div className="mb-2.5 p-2.5 rounded-xl bg-amber-100 border border-amber-300 text-xs font-extrabold text-amber-900">
-                    LEVEL UP! Reached Lv.{outcome.newLevel} (HP Restored to 100)
-                  </div>
-                )}
-
-                {outcome.unlockedAzureSlime && (
-                  <div className="mb-2.5 p-2.5 rounded-xl bg-sky-100 border border-sky-300 text-xs font-extrabold text-sky-900">
-                    Avatar Unlocked: Azure Slime!
-                  </div>
-                )}
-
-                {outcome.unlockedKingSlime && (
-                  <div className="mb-2.5 p-2.5 rounded-xl bg-purple-100 border border-purple-300 text-xs font-extrabold text-purple-900">
-                    Katakana Unlocked &amp; Boss Avatar Earned!
-                  </div>
-                )}
-
-                <div className="flex flex-col gap-2 mt-3">
-                  {stageConfig.stage < 5 ? (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        audioEngine.playConfirm();
-                        onAdvanceStage(floor.floor, stageConfig.stage + 1, playerHp);
-                      }}
-                      className="w-full min-h-[46px] rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] border-2 border-[#ea580c] border-b-4 text-white font-rpg text-sm font-bold flex items-center justify-center gap-1.5 cursor-pointer shadow-md"
-                    >
-                      <span>NEXT STAGE ({stageConfig.stage + 1} / 5)</span>
-                      <ChevronRight className="w-4 h-4" />
-                    </button>
-                  ) : null}
-
+              <div className="space-y-2">
+                {stageNumber < 5 ? (
                   <button
                     type="button"
                     onClick={() => {
-                      audioEngine.playTick();
-                      onReturnToTower();
+                      audioEngine.playConfirm();
+                      onAdvanceStage(floor.floor, stageNumber + 1, playerHp);
                     }}
-                    className={`w-full min-h-[44px] rounded-2xl border-2 border-b-4 text-xs font-rpg font-bold flex items-center justify-center gap-1.5 cursor-pointer ${
-                      stageConfig.stage === 5
-                        ? 'bg-gradient-to-b from-[#ffb703] to-[#f97316] border-[#ea580c] text-white shadow-md'
-                        : 'bg-indigo-50 border-indigo-200 text-indigo-900 hover:bg-indigo-100'
-                    }`}
+                    className="w-full min-h-[44px] rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] border-2 border-[#ea580c] border-b-4 text-white font-rpg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>
-                      {stageConfig.stage === 5 && floor.floor < 10
-                        ? `FLOOR ${floor.floor + 1} UNLOCKED · TOWER`
-                        : 'HIRAGANA TOWER'}
-                    </span>
+                    <span>NEXT STAGE ({stageNumber + 1}/5)</span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
-
+                ) : floor.floor < CHAPTER_1_FLOORS.length ? (
                   <button
                     type="button"
                     onClick={() => {
-                      audioEngine.playTick();
-                      onReturnToCamp();
+                      audioEngine.playConfirm();
+                      onAdvanceStage(floor.floor + 1, 1, playerHp);
                     }}
-                    className="w-full min-h-[40px] rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-extrabold text-slate-600 cursor-pointer"
+                    className="w-full min-h-[44px] rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] border-2 border-[#ea580c] border-b-4 text-white font-rpg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    RETURN TO LOBBY
+                    <span>NEXT FLOOR (F{floor.floor + 1})</span>
+                    <ChevronRight className="w-4 h-4" />
                   </button>
-                </div>
-              </>
-            ) : (
-              <>
-                <div className="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-500 flex items-center justify-center mb-2">
-                  <Shield className="w-8 h-8" />
-                </div>
-                <h2 className="font-rpg text-xl font-bold text-rose-600 tracking-wide mb-1">
-                  NICE TRY!
-                </h2>
-                <p className="text-xs font-medium text-slate-600 mb-4 leading-relaxed">
-                  Take a quick breather back in the Lobby and review your Study Scroll!
-                </p>
+                ) : null}
+
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playTick();
+                    onReturnToTower();
+                  }}
+                  className="w-full min-h-[40px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-rpg text-xs font-bold cursor-pointer"
+                >
+                  RETURN TO TOWER
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="w-full max-w-[340px] rounded-3xl bg-white p-5 text-center border-2 border-rose-300 shadow-2xl">
+              <div className="w-12 h-12 mx-auto rounded-2xl bg-rose-100 border border-rose-300 text-rose-600 flex items-center justify-center mb-2">
+                <Shield className="w-6 h-6" />
+              </div>
+              <h3 className="font-rpg text-lg font-bold text-rose-950">DEFEATED</h3>
+              <p className="text-xs font-semibold text-slate-600 mt-1 mb-4">
+                {stageConfig.enemyName} overwhelmed you. Rest at camp or review the Study Scroll!
+              </p>
+
+              <div className="space-y-2">
                 <button
                   type="button"
                   onClick={() => {
                     audioEngine.playConfirm();
-                    onReturnToCamp();
+                    onReturnToTower();
                   }}
-                  className="w-full min-h-[46px] rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] border-2 border-[#ea580c] border-b-4 text-white font-rpg text-sm font-bold flex items-center justify-center gap-2 cursor-pointer shadow-md"
+                  className="w-full min-h-[44px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-rpg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>RETURN TO LOBBY</span>
+                  <span>BACK TO TOWER</span>
                 </button>
-              </>
-            )}
-          </div>
+                <button
+                  type="button"
+                  onClick={() => {
+                    audioEngine.playTick();
+                    onReturnToCamp();
+                  }}
+                  className="w-full min-h-[40px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-rpg text-xs font-bold cursor-pointer"
+                >
+                  RETURN TO CAMP
+                </button>
+              </div>
+            </div>
+          )}
         </div>
+      )}
+
+      {/* Settings Modal */}
+      {settingsOpen && (
+        <SettingsModal
+          audioSettings={audioSettings}
+          onVolumeChange={onVolumeChange}
+          onToggleMute={onToggleMute}
+          onClose={() => setSettingsOpen(false)}
+        />
       )}
     </div>
   );

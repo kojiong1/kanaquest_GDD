@@ -34,6 +34,8 @@ export function HiraganaTowerScreen({
     mode: 'pre_battle' | 'review';
   } | null>(null);
 
+  const [bossConfirmFloor, setBossConfirmFloor] = useState<TowerFloor | null>(null);
+
   const totalStarsEarned = CHAPTER_1_FLOORS.reduce((sum, fl) => {
     const cleared =
       player.floorStagesCleared[fl.floor] ?? (fl.floor <= player.highestFloorCleared ? 5 : 0);
@@ -41,6 +43,13 @@ export function HiraganaTowerScreen({
   }, 0);
 
   const handleStageTrigger = (floor: TowerFloor, stageNum: number) => {
+    const targetStage = floor.stages.find((s) => s.stage === stageNum);
+    if (targetStage?.isBoss || stageNum === 5) {
+      audioEngine.playTick();
+      setBossConfirmFloor(floor);
+      return;
+    }
+
     const needsFirstTimeScroll =
       !floor.isTrial &&
       stageNum === 1 &&
@@ -220,7 +229,8 @@ export function HiraganaTowerScreen({
                           audioEngine.playTick();
                           setScrollModalState({ floor, mode: 'review' });
                         }}
-                        className="min-h-[40px] px-3 py-1.5 rounded-xl bg-sky-100 hover:bg-sky-200 border border-sky-300 flex items-center gap-1.5 text-[11px] font-extrabold text-sky-900 cursor-pointer shrink-0 transition-colors"
+                        title="Review Floor Study Scroll"
+                        className="relative overflow-hidden min-h-[40px] px-3 py-1.5 rounded-xl border flex items-center gap-1.5 text-[11px] font-extrabold shrink-0 transition-colors bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900 cursor-pointer"
                       >
                         <ScrollText className="w-3.5 h-3.5 text-blue-600" />
                         <span>SCROLL</span>
@@ -275,6 +285,51 @@ export function HiraganaTowerScreen({
           }}
           onClose={() => setScrollModalState(null)}
         />
+      )}
+
+      {/* Boss Stage Readiness Confirmation Modal */}
+      {bossConfirmFloor && (
+        <div className="absolute inset-0 z-50 bg-[#1a1545]/80 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-[350px] bg-white text-slate-900 rounded-3xl p-5 text-center shadow-[0_18px_42px_rgba(12,8,44,0.55)] border-2 border-amber-300">
+            <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-100 border border-amber-300 text-amber-600 flex items-center justify-center mb-2.5">
+              <Crown className="w-6 h-6" />
+            </div>
+            <span className="inline-block px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+              FLOOR {bossConfirmFloor.floor} · STAGE 5 / 5
+            </span>
+            <h3 className="font-rpg text-lg font-bold text-indigo-950 tracking-wide mb-1.5">
+              BOSS STAGE AHEAD!
+            </h3>
+            <p className="text-xs font-semibold text-slate-600 leading-relaxed mb-4">
+              You are about to face <strong className="text-slate-900">{bossConfirmFloor.bossName}</strong>.
+              Scrolls cannot be used during the Boss Stage (<strong className="text-rose-600">SEALED</strong>). Are you prepared to fight?
+            </p>
+            <div className="grid grid-cols-2 gap-3">
+              <button
+                type="button"
+                onClick={() => {
+                  const floorNum = bossConfirmFloor.floor;
+                  audioEngine.playConfirm();
+                  setBossConfirmFloor(null);
+                  onStartBattleStage(floorNum, 5);
+                }}
+                className="min-h-[44px] py-2.5 rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] hover:brightness-105 active:translate-y-0.5 border-2 border-[#ea580c] border-b-4 text-white font-rpg text-sm font-bold tracking-wide transition-all cursor-pointer shadow-sm"
+              >
+                YES
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playTick();
+                  setBossConfirmFloor(null);
+                }}
+                className="min-h-[44px] py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:translate-y-0.5 border-2 border-slate-300 border-b-4 text-slate-800 font-rpg text-sm font-bold tracking-wide transition-all cursor-pointer"
+              >
+                NO
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

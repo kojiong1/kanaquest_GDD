@@ -338,6 +338,24 @@ function buildStages(opts: {
   const spacedPool = prevKana.length > 0 ? [...newKana, ...prevKana] : newKana;
   const bossPool = words.length > 0 ? [...newKana, ...words] : newKana;
 
+  if (floor === 5 || floor === 10) {
+    return [
+      {
+        stage: 5,
+        label: 'Approval Exam · BOSS',
+        enemyName: bossName,
+        role: 'guardian',
+        maxHp: 150,
+        atk: 20,
+        turnInterval: 4,
+        isBoss: true,
+        kanaPool: bossPool,
+        rewardGold: goldBase * 3 + 40,
+        rewardXp: xpBase * 3 + 60,
+      },
+    ];
+  }
+
   return [
     {
       stage: 1,

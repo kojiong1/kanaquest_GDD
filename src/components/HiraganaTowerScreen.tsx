@@ -3,10 +3,13 @@ import {
   ArrowLeft,
   Check,
   Crown,
+  Flame,
+  Heart,
   Lock,
   ScrollText,
   ShieldAlert,
   Star,
+  Sword,
   Swords,
 } from 'lucide-react';
 import { CasualBackdrop } from './Hd2dUI';
@@ -37,14 +40,16 @@ export function HiraganaTowerScreen({
   const [bossConfirmFloor, setBossConfirmFloor] = useState<TowerFloor | null>(null);
 
   const totalStarsEarned = CHAPTER_1_FLOORS.reduce((sum, fl) => {
-    const cleared =
-      player.floorStagesCleared[fl.floor] ?? (fl.floor <= player.highestFloorCleared ? 5 : 0);
+    const isFloorCleared = fl.floor <= player.highestFloorCleared;
+    const cleared = isFloorCleared
+      ? 5
+      : player.floorStagesCleared[fl.floor] ?? 0;
     return sum + Math.min(5, cleared);
   }, 0);
 
   const handleStageTrigger = (floor: TowerFloor, stageNum: number) => {
     const targetStage = floor.stages.find((s) => s.stage === stageNum);
-    if (targetStage?.isBoss || stageNum === 5) {
+    if (floor.isTrial || targetStage?.isBoss || stageNum === 5) {
       audioEngine.playTick();
       setBossConfirmFloor(floor);
       return;
@@ -102,17 +107,120 @@ export function HiraganaTowerScreen({
           const isCleared = floor.floor <= player.highestFloorCleared;
           const rawStagesCleared = player.floorStagesCleared[floor.floor] ?? 0;
           const stagesCleared = isCleared ? 5 : Math.min(5, rawStagesCleared);
-          const nextStageNum = Math.min(5, stagesCleared + 1);
+          const nextStageNum = floor.isTrial ? 5 : Math.min(5, stagesCleared + 1);
           const nextStageConfig = floor.stages[nextStageNum - 1];
+          const bossStageConfig = floor.stages[floor.stages.length - 1];
 
+          // ================= SPECIAL EXAM / CHALLENGE FLOOR CARD (FLOORS 5 & 10) =================
+          if (floor.isTrial) {
+            return (
+              <div
+                key={floor.floor}
+                className={`relative overflow-hidden rounded-2xl p-4 transition-all shadow-[0_10px_24px_rgba(12,6,36,0.55)] border-2 ${
+                  !isUnlocked
+                    ? 'bg-gradient-to-b from-[#251338] to-[#170b24] border-purple-900/60 text-purple-200/75 opacity-80'
+                    : isCleared
+                    ? 'bg-gradient-to-br from-[#3b0d2e] via-[#260b2e] to-[#190824] border-amber-400 text-white'
+                    : 'bg-gradient-to-br from-[#4a0e2e] via-[#2b0c36] to-[#1a0726] border-amber-400/90 text-white'
+                }`}
+              >
+                {/* Decorative Diagonal Stripes */}
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-0 opacity-10"
+                  style={{
+                    backgroundImage:
+                      'repeating-linear-gradient(-45deg, #fbbf24 0px, #fbbf24 2px, transparent 2px, transparent 14px)',
+                  }}
+                />
+
+                <div className="relative z-10 flex items-start gap-3">
+                  <div
+                    className={`w-14 h-14 rounded-2xl flex items-center justify-center shrink-0 border-2 shadow-inner ${
+                      isUnlocked
+                        ? 'bg-gradient-to-b from-amber-500/25 to-rose-900/50 border-amber-300/80'
+                        : 'bg-black/40 border-white/15'
+                    }`}
+                  >
+                    {isUnlocked ? (
+                      <GoblinSprite
+                        role="guardian"
+                        paletteId={floor.paletteId}
+                        size={46}
+                      />
+                    ) : (
+                      <Lock className="w-5 h-5 text-amber-300/60" />
+                    )}
+                  </div>
+
+                  <div className="flex-1 min-w-0">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="px-2 py-0.5 rounded-md bg-gradient-to-r from-amber-400 to-orange-500 text-[9px] font-black tracking-widest text-slate-950 uppercase flex items-center gap-1 shrink-0 shadow-xs">
+                        <Crown className="w-3 h-3 text-slate-950" />
+                        <span>PROMOTION EXAM</span>
+                      </span>
+
+                      <span className="text-[10px] font-extrabold text-amber-300/90 uppercase tracking-wider shrink-0">
+                        {isCleared ? 'CLEARED ★' : 'DIRECT BOSS'}
+                      </span>
+                    </div>
+
+                    <h2 className="font-rpg text-base font-bold text-amber-200 mt-1 truncate">
+                      {floor.name}
+                    </h2>
+                    <p className="font-kana text-xs font-bold text-rose-200 truncate">
+                      {floor.kanaLabel}
+                    </p>
+                    <p className="text-[11px] font-semibold text-purple-200/85 mt-0.5 truncate">
+                      Guardian: <strong className="text-white">{floor.bossName}</strong>
+                    </p>
+                  </div>
+                </div>
+
+                {isUnlocked ? (
+                  <div className="relative z-10 mt-3 pt-3 border-t border-amber-300/20 space-y-2.5">
+                    {/* Boss Exam Stats Strip */}
+                    <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-black/40 border border-amber-300/25 px-2.5 py-1.5 text-center">
+                      <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold text-rose-300">
+                        <Heart className="w-3 h-3 text-rose-400 fill-rose-400" />
+                        <span>{bossStageConfig.maxHp} HP</span>
+                      </div>
+                      <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold text-amber-300 border-x border-white/10">
+                        <Sword className="w-3 h-3 text-amber-400" />
+                        <span>{bossStageConfig.atk} DMG</span>
+                      </div>
+                      <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold text-sky-300">
+                        <Flame className="w-3 h-3 text-sky-400" />
+                        <span>{bossStageConfig.turnInterval} TURNS</span>
+                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => handleStageTrigger(floor, 5)}
+                      className="w-full min-h-[44px] px-4 py-2 rounded-xl bg-gradient-to-b from-amber-300 via-amber-400 to-orange-500 border-2 border-amber-100 border-b-4 hover:brightness-105 active:translate-y-0.5 active:border-b-2 flex items-center justify-center gap-2 text-xs font-rpg font-black tracking-wider text-slate-950 cursor-pointer shadow-[0_6px_18px_rgba(245,158,11,0.45)]"
+                    >
+                      <Swords className="w-4 h-4 text-slate-950" />
+                      <span>{isCleared ? 'CHALLENGE BOSS AGAIN' : 'CHALLENGE BOSS'}</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div className="relative z-10 mt-3 pt-2.5 border-t border-white/10 flex items-center gap-1.5 text-xs font-bold text-amber-200/75">
+                    <Lock className="w-3.5 h-3.5 text-amber-300/75" />
+                    <span>Defeat Floor {floor.floor - 1} Boss to unlock Exam</span>
+                  </div>
+                )}
+              </div>
+            );
+          }
+
+          // ================= STANDARD 5-STAGE FLOOR CARD =================
           return (
             <div
               key={floor.floor}
               className={`rounded-2xl p-3.5 transition-all shadow-[0_8px_20px_rgba(18,14,62,0.3)] border-2 ${
                 !isUnlocked
                   ? 'bg-white/80 border-white/60 text-slate-600 opacity-75'
-                  : floor.isTrial
-                  ? 'bg-gradient-to-b from-amber-50 to-white border-amber-300 text-slate-900'
                   : isCleared
                   ? 'bg-white border-emerald-300 text-slate-900'
                   : 'bg-white border-white text-slate-900'
@@ -140,16 +248,9 @@ export function HiraganaTowerScreen({
 
                 <div className="flex-1 min-w-0">
                   <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {floor.isTrial && (
-                        <span className="px-2 py-0.5 rounded-full bg-rose-500 text-[9px] font-extrabold tracking-wider text-white uppercase shrink-0">
-                          EXAM
-                        </span>
-                      )}
-                      <h2 className="font-rpg text-sm font-bold text-slate-900 truncate">
-                        {floor.name}
-                      </h2>
-                    </div>
+                    <h2 className="font-rpg text-sm font-bold text-slate-900 truncate">
+                      {floor.name}
+                    </h2>
 
                     {/* Progress Stars (5 stages) */}
                     <div
@@ -222,25 +323,18 @@ export function HiraganaTowerScreen({
 
                   {/* Action Buttons Row */}
                   <div className="flex items-center gap-2">
-                    {!floor.isTrial ? (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          audioEngine.playTick();
-                          setScrollModalState({ floor, mode: 'review' });
-                        }}
-                        title="Review Floor Study Scroll"
-                        className="relative overflow-hidden min-h-[40px] px-3 py-1.5 rounded-xl border flex items-center gap-1.5 text-[11px] font-extrabold shrink-0 transition-colors bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900 cursor-pointer"
-                      >
-                        <ScrollText className="w-3.5 h-3.5 text-blue-600" />
-                        <span>SCROLL</span>
-                      </button>
-                    ) : (
-                      <div className="px-2.5 py-1.5 rounded-xl bg-rose-100 border border-rose-200 flex items-center gap-1 text-[10px] font-extrabold text-rose-700 shrink-0">
-                        <ShieldAlert className="w-3.5 h-3.5 text-rose-500" />
-                        <span>EXAM</span>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        audioEngine.playTick();
+                        setScrollModalState({ floor, mode: 'review' });
+                      }}
+                      title="Review Floor Study Scroll"
+                      className="relative overflow-hidden min-h-[40px] px-3 py-1.5 rounded-xl border flex items-center gap-1.5 text-[11px] font-extrabold shrink-0 transition-colors bg-sky-100 hover:bg-sky-200 border-sky-300 text-sky-900 cursor-pointer"
+                    >
+                      <ScrollText className="w-3.5 h-3.5 text-blue-600" />
+                      <span>SCROLL</span>
+                    </button>
 
                     <button
                       type="button"
@@ -289,20 +383,31 @@ export function HiraganaTowerScreen({
 
       {/* Boss Stage Readiness Confirmation Modal */}
       {bossConfirmFloor && (
-        <div className="absolute inset-0 z-50 bg-[#1a1545]/80 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="w-full max-w-[350px] bg-white text-slate-900 rounded-3xl p-5 text-center shadow-[0_18px_42px_rgba(12,8,44,0.55)] border-2 border-amber-300">
-            <div className="w-12 h-12 mx-auto rounded-2xl bg-amber-100 border border-amber-300 text-amber-600 flex items-center justify-center mb-2.5">
-              <Crown className="w-6 h-6" />
+        <div className="absolute inset-0 z-50 bg-[#1a1545]/85 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-[350px] bg-white text-slate-900 rounded-3xl p-5 text-center shadow-[0_18px_42px_rgba(12,8,44,0.65)] border-2 border-amber-400">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-b from-amber-100 to-rose-100 border-2 border-amber-300 flex items-center justify-center mb-2.5">
+              <GoblinSprite
+                role="guardian"
+                paletteId={bossConfirmFloor.paletteId}
+                size={44}
+              />
             </div>
-            <span className="inline-block px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase tracking-wider mb-1">
-              FLOOR {bossConfirmFloor.floor} · STAGE 5 / 5
+            <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+              <ShieldAlert className="w-3 h-3" />
+              <span>
+                {bossConfirmFloor.isTrial
+                  ? `FLOOR ${bossConfirmFloor.floor} · PROMOTION EXAM`
+                  : `FLOOR ${bossConfirmFloor.floor} · STAGE 5 / 5`}
+              </span>
             </span>
             <h3 className="font-rpg text-lg font-bold text-indigo-950 tracking-wide mb-1.5">
               BOSS STAGE AHEAD!
             </h3>
             <p className="text-xs font-semibold text-slate-600 leading-relaxed mb-4">
-              You are about to face <strong className="text-slate-900">{bossConfirmFloor.bossName}</strong>.
-              Scrolls cannot be used during the Boss Stage (<strong className="text-rose-600">SEALED</strong>). Are you prepared to fight?
+              You are about to face{' '}
+              <strong className="text-slate-900">{bossConfirmFloor.bossName}</strong>. Hint
+              Scrolls are <strong className="text-rose-600">SEALED</strong> during Boss battles.
+              Are you prepared to fight?
             </p>
             <div className="grid grid-cols-2 gap-3">
               <button
@@ -313,9 +418,9 @@ export function HiraganaTowerScreen({
                   setBossConfirmFloor(null);
                   onStartBattleStage(floorNum, 5);
                 }}
-                className="min-h-[44px] py-2.5 rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] hover:brightness-105 active:translate-y-0.5 border-2 border-[#ea580c] border-b-4 text-white font-rpg text-sm font-bold tracking-wide transition-all cursor-pointer shadow-sm"
+                className="min-h-[44px] py-2.5 rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] hover:brightness-105 active:translate-y-0.5 border-2 border-[#ea580c] border-b-4 text-white font-rpg text-xs font-bold tracking-wide transition-all cursor-pointer shadow-sm"
               >
-                YES
+                CHALLENGE
               </button>
               <button
                 type="button"
@@ -323,9 +428,9 @@ export function HiraganaTowerScreen({
                   audioEngine.playTick();
                   setBossConfirmFloor(null);
                 }}
-                className="min-h-[44px] py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:translate-y-0.5 border-2 border-slate-300 border-b-4 text-slate-800 font-rpg text-sm font-bold tracking-wide transition-all cursor-pointer"
+                className="min-h-[44px] py-2.5 rounded-2xl bg-slate-100 hover:bg-slate-200 active:translate-y-0.5 border-2 border-slate-300 border-b-4 text-slate-800 font-rpg text-xs font-bold tracking-wide transition-all cursor-pointer"
               >
-                NO
+                RETREAT
               </button>
             </div>
           </div>

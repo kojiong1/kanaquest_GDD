@@ -291,9 +291,18 @@ export default function App() {
     stage: TowerStageConfig,
     remainingHp: number
   ) => {
+    const prevFloorStages = player.floorStagesCleared[floor.floor] ?? 0;
+    const isFloorAlreadyCleared = floor.floor <= player.highestFloorCleared;
+    const isStageAlreadyCleared =
+      isFloorAlreadyCleared || prevFloorStages >= stage.stage;
+
+    const grantsRewards = Boolean(stage.isBoss) || !isStageAlreadyCleared;
+    const earnedGold = grantsRewards ? stage.rewardGold : 0;
+    const earnedXp = grantsRewards ? stage.rewardXp : 0;
+
     let leveledUp = false;
     let newLevel = player.level;
-    let xp = player.xp + stage.rewardXp;
+    let xp = player.xp + earnedXp;
 
     while (xp >= getXpToNextLevel(newLevel)) {
       xp -= getXpToNextLevel(newLevel);
@@ -306,11 +315,11 @@ export default function App() {
     const completedHiraganaTower = stage.isBoss && floor.floor === 10;
     const unlockedKingSlime = !player.chapter1Cleared && Boolean(completedHiraganaTower);
 
-    const trophiesEarned = stage.isBoss ? 1 : 0 ;
+    const trophiesEarned = stage.isBoss ? 1 : 0;
 
     setPlayer((prev) => {
-      const prevFloorStages = prev.floorStagesCleared[floor.floor] ?? 0;
-      const updatedFloorStages = Math.max(prevFloorStages, stage.stage);
+      const currentFloorStages = prev.floorStagesCleared[floor.floor] ?? 0;
+      const updatedFloorStages = Math.max(currentFloorStages, stage.stage);
 
       return {
         ...prev,
@@ -318,7 +327,7 @@ export default function App() {
         xp,
         maxHp: FIXED_MAX_HP,
         hp: Math.min(FIXED_MAX_HP, Math.max(1, remainingHp)),
-        gold: prev.gold + stage.rewardGold,
+        gold: prev.gold + earnedGold,
         trophies: (prev.trophies ?? 0) + trophiesEarned,
         slimesDefeated: prev.slimesDefeated + 1,
         floorStagesCleared: {
@@ -338,6 +347,9 @@ export default function App() {
       newLevel,
       unlockedKingSlime,
       unlockedAzureSlime,
+      earnedGold,
+      earnedXp,
+      isRepeatClear: !grantsRewards,
     };
   };
 

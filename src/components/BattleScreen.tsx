@@ -44,6 +44,9 @@ interface BattleScreenProps {
     newLevel: number;
     unlockedKingSlime: boolean;
     unlockedAzureSlime: boolean;
+    earnedGold: number;
+    earnedXp: number;
+    isRepeatClear: boolean;
   };
   onBattleDefeat: () => void;
   onAdvanceStage: (nextFloor: number, nextStage: number, carryHp: number) => void;
@@ -169,12 +172,16 @@ function BattleArenaBackdrop({
       </div>
     );
   }
+  
 
   const theme = BOSS_ARENA_THEMES[floorNumber] ?? BOSS_ARENA_THEMES[1];
+  const isExamFloor = floorNumber === 5 || floorNumber === 10;
 
   return (
     <div
-      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#180c24] z-0"
+      className={`pointer-events-none absolute inset-0 overflow-hidden z-0 ${
+        isExamFloor ? 'bg-[#1f060c]' : 'bg-[#180c24]'
+      }`}
       aria-hidden="true"
     >
       <svg
@@ -184,13 +191,13 @@ function BattleArenaBackdrop({
       >
         <defs>
           <linearGradient id="throneWallBg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#14091f" />
-            <stop offset="60%" stopColor="#2b133d" />
-            <stop offset="100%" stopColor="#3b194f" />
+            <stop offset="0%" stopColor={isExamFloor ? '#1c050a' : '#14091f'} />
+            <stop offset="60%" stopColor={isExamFloor ? '#4d0d1d' : '#2b133d'} />
+            <stop offset="100%" stopColor={isExamFloor ? '#6e142b' : '#3b194f'} />
           </linearGradient>
           <linearGradient id="throneFloorBg" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#261436" />
-            <stop offset="100%" stopColor="#14091f" />
+            <stop offset="0%" stopColor={isExamFloor ? '#3d0b17' : '#261436'} />
+            <stop offset="100%" stopColor={isExamFloor ? '#1a0409' : '#14091f'} />
           </linearGradient>
           <linearGradient id="goldTrim" x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#fde047" />
@@ -198,8 +205,16 @@ function BattleArenaBackdrop({
             <stop offset="100%" stopColor="#b45309" />
           </linearGradient>
           <radialGradient id="torchGlow" cx="50%" cy="50%" r="50%">
-            <stop offset="0%" stopColor="#fb923c" stopOpacity="0.65" />
-            <stop offset="100%" stopColor="#fb923c" stopOpacity="0" />
+            <stop
+              offset="0%"
+              stopColor={isExamFloor ? '#fbbf24' : '#fb923c'}
+              stopOpacity="0.7"
+            />
+            <stop
+              offset="100%"
+              stopColor={isExamFloor ? '#fbbf24' : '#fb923c'}
+              stopOpacity="0"
+            />
           </radialGradient>
         </defs>
 
@@ -207,37 +222,62 @@ function BattleArenaBackdrop({
         <rect width="400" height="172" fill="url(#throneWallBg)" />
 
         {/* Cavern Stalactites Framing the Throne Room */}
-        <polygon points="0,0 38,0 18,46" fill="#0e0617" />
-        <polygon points="34,0 64,0 48,30" fill="#170a24" />
-        <polygon points="336,0 368,0 352,32" fill="#170a24" />
-        <polygon points="364,0 400,0 384,48" fill="#0e0617" />
+        <polygon points="0,0 38,0 18,46" fill={isExamFloor ? '#140307' : '#0e0617'} />
+        <polygon points="34,0 64,0 48,30" fill={isExamFloor ? '#24060d' : '#170a24'} />
+        <polygon points="336,0 368,0 352,32" fill={isExamFloor ? '#24060d' : '#170a24'} />
+        <polygon points="364,0 400,0 384,48" fill={isExamFloor ? '#140307' : '#0e0617'} />
 
         {/* Carved Stone Throne Archway */}
         <path
           d="M 122 172 L 122 86 Q 200 34 278 86 L 278 172 Z"
-          fill="#1b0d29"
-          stroke="#582c78"
+          fill={isExamFloor ? '#2b0710' : '#1b0d29'}
+          stroke={isExamFloor ? '#f59e0b' : '#582c78'}
           strokeWidth="3"
         />
         <path
           d="M 134 172 L 134 92 Q 200 48 266 92 L 266 172 Z"
-          fill="#12081c"
+          fill={isExamFloor ? '#1a0409' : '#12081c'}
         />
 
         {/* Goblin King's Stone & Gold Throne */}
         <g transform="translate(166, 84)">
-          <rect x="8" y="10" width="52" height="66" rx="4" fill="#332940" stroke="#7e6999" strokeWidth="2" />
+          <rect
+            x="8"
+            y="10"
+            width="52"
+            height="66"
+            rx="4"
+            fill={isExamFloor ? '#422006' : '#332940'}
+            stroke={isExamFloor ? '#fbbf24' : '#7e6999'}
+            strokeWidth="2"
+          />
           <polygon points="18,10 24,0 34,8 44,0 50,10" fill="url(#goldTrim)" />
-          <rect x="15" y="18" width="38" height="44" rx="2" fill="#9f1239" />
+          <rect x="15" y="18" width="38" height="44" rx="2" fill={isExamFloor ? '#1e1b4b' : '#9f1239'} />
           <rect x="19" y="22" width="30" height="36" fill="none" stroke="#fbbf24" strokeWidth="1.5" />
           <rect x="2" y="48" width="12" height="28" rx="2" fill="#473959" stroke="#f59e0b" strokeWidth="1.5" />
           <rect x="54" y="48" width="12" height="28" rx="2" fill="#473959" stroke="#f59e0b" strokeWidth="1.5" />
-          <rect x="12" y="60" width="44" height="14" fill="#be123c" />
+          <rect x="12" y="60" width="44" height="14" fill={isExamFloor ? '#312e81' : '#be123c'} />
         </g>
 
         {/* Left & Right Stone Pillars with Flaming Torches */}
-        <rect x="64" y="64" width="22" height="108" fill="#28183b" stroke="#4c316b" strokeWidth="1.5" />
-        <rect x="314" y="64" width="22" height="108" fill="#28183b" stroke="#4c316b" strokeWidth="1.5" />
+        <rect
+          x="64"
+          y="64"
+          width="22"
+          height="108"
+          fill={isExamFloor ? '#360914' : '#28183b'}
+          stroke={isExamFloor ? '#d97706' : '#4c316b'}
+          strokeWidth="1.5"
+        />
+        <rect
+          x="314"
+          y="64"
+          width="22"
+          height="108"
+          fill={isExamFloor ? '#360914' : '#28183b'}
+          stroke={isExamFloor ? '#d97706' : '#4c316b'}
+          strokeWidth="1.5"
+        />
 
         {/* Left Torch */}
         <circle cx="75" cy="96" r="28" fill="url(#torchGlow)" />
@@ -253,10 +293,20 @@ function BattleArenaBackdrop({
 
         {/* 2.5D Perspective Throne Room Floor */}
         <rect x="0" y="170" width="400" height="90" fill="url(#throneFloorBg)" />
-        <line x1="0" y1="170" x2="400" y2="170" stroke="#6b3494" strokeWidth="2" />
+        <line
+          x1="0"
+          y1="170"
+          x2="400"
+          y2="170"
+          stroke={isExamFloor ? '#f59e0b' : '#6b3494'}
+          strokeWidth="2"
+        />
 
-        {/* Royal Red Carpet Runner with Gold Trim in Perspective */}
-        <polygon points="168,170 232,170 268,260 132,260" fill="#881337" />
+        {/* Royal Carpet Runner with Gold Trim in Perspective */}
+        <polygon
+          points="168,170 232,170 268,260 132,260"
+          fill={isExamFloor ? '#1e1b4b' : '#881337'}
+        />
         <line x1="168" y1="170" x2="132" y2="260" stroke="#fbbf24" strokeWidth="2.5" />
         <line x1="232" y1="170" x2="268" y2="260" stroke="#fbbf24" strokeWidth="2.5" />
 
@@ -390,16 +440,19 @@ export function BattleScreen({
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
 
   const [outcome, setOutcome] = useState<
-    | null
-    | {
-        type: 'victory';
-        leveledUp: boolean;
-        newLevel: number;
-        unlockedKingSlime: boolean;
-        unlockedAzureSlime: boolean;
-      }
-    | { type: 'defeat' }
-  >(null);
+  | null
+  | {
+      type: 'victory';
+      leveledUp: boolean;
+      newLevel: number;
+      unlockedKingSlime: boolean;
+      unlockedAzureSlime: boolean;
+      earnedGold: number;
+      earnedXp: number;
+      isRepeatClear: boolean;
+    }
+  | { type: 'defeat' }
+>(null);
 
   const floatIdRef = useRef(1);
   const timeoutsRef = useRef<number[]>([]);
@@ -1063,14 +1116,22 @@ export function BattleScreen({
                 Defeated {stageConfig.enemyName}
               </p>
 
-              <div className="my-3 rounded-2xl bg-amber-50 border border-amber-200 p-3 flex items-center justify-around text-xs font-extrabold">
-                <div className="flex items-center gap-1.5 text-amber-800">
-                  <span className="w-4 h-4 rounded-full bg-amber-400 border border-amber-600 text-[9px] font-black text-amber-950 flex items-center justify-center">
-                    G
-                  </span>
-                  <span>+{stageConfig.rewardGold}G</span>
+              <div className="my-3 rounded-2xl bg-amber-50 border border-amber-200 p-3 flex flex-col items-center justify-center gap-1.5 text-xs font-extrabold">
+                <div className="w-full flex items-center justify-around">
+                  <div className="flex items-center gap-1.5 text-amber-800">
+                    <span className="w-4 h-4 rounded-full bg-amber-400 border border-amber-600 text-[9px] font-black text-amber-950 flex items-center justify-center">
+                      G
+                    </span>
+                    <span>+{outcome.earnedGold}G</span>
+                  </div>
+                  <div className="text-indigo-800">+{outcome.earnedXp} XP</div>
                 </div>
-                <div className="text-indigo-800">+{stageConfig.rewardXp} XP</div>
+
+                {outcome.isRepeatClear && (
+                  <span className="text-[10px] font-bold text-slate-500">
+                    First-clear bonus claimed · Defeat Bosses for repeat rewards!
+                  </span>
+                )}
               </div>
 
               {outcome.leveledUp && (

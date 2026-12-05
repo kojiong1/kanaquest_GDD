@@ -1026,6 +1026,196 @@ export function GoblinSprite({
   );
 }
 
+export type GolemVariant = 'granite' | 'copper' | 'cobalt' | 'magma' | 'colossus';
+
+function buildGolemSurface(variant: GolemVariant, bounce: number): PixelSurface {
+  const yOff = bounce;
+
+  if (variant === 'colossus') {
+    const s = new PixelSurface(44, 44);
+
+    // Massive Stone & Gold Legs
+    s.rect(12, 33, 7, 9, '#334155');
+    s.rect(25, 33, 7, 9, '#334155');
+    s.hline(13, 17, 34, '#f59e0b');
+    s.hline(26, 30, 34, '#f59e0b');
+
+    // Towering Armored Torso
+    s.rect(10, 15 + yOff, 24, 18, '#475569');
+    s.rect(12, 16 + yOff, 20, 15, '#64748b');
+    // Royal Gold Chest Trim & Belt
+    s.hline(11, 32, 16 + yOff, '#eab308');
+    s.hline(11, 32, 30 + yOff, '#ca8a04');
+    s.rect(20, 29 + yOff, 4, 3, '#fde047');
+
+    // Glowing Arcane Core in Chest
+    s.ellipse(22, 23 + yOff, 4, 4, '#0284c7');
+    s.ellipse(22, 23 + yOff, 2.5, 2.5, '#38bdf8');
+    s.set(21, 22 + yOff, '#ffffff');
+
+    // Heavy Runic Shoulder Pauldrons
+    s.rect(4, 14 + yOff, 7, 8, '#475569');
+    s.hline(4, 10, 14 + yOff, '#fbbf24');
+    s.rect(33, 14 + yOff, 7, 8, '#475569');
+    s.hline(33, 39, 14 + yOff, '#fbbf24');
+
+    // Massive Stone Fists / Arms
+    s.rect(3, 22 + yOff, 6, 13, '#334155');
+    s.rect(4, 23 + yOff, 4, 10, '#64748b');
+    s.hline(4, 7, 32 + yOff, '#f59e0b');
+
+    s.rect(35, 22 + yOff, 6, 13, '#334155');
+    s.rect(36, 23 + yOff, 4, 10, '#64748b');
+    s.hline(36, 39, 32 + yOff, '#f59e0b');
+
+    // Crowned Monolith Head
+    s.rect(15, 6 + yOff, 14, 9, '#475569');
+    s.rect(16, 7 + yOff, 12, 7, '#94a3b8');
+    // Gold Crest Horns
+    s.rect(14, 4 + yOff, 3, 3, '#eab308');
+    s.rect(21, 3 + yOff, 2, 4, '#fde047');
+    s.rect(27, 4 + yOff, 3, 3, '#eab308');
+    // Glowing Visor Eyes
+    s.hline(17, 20, 10 + yOff, '#38bdf8');
+    s.hline(24, 27, 10 + yOff, '#38bdf8');
+    s.set(18, 10 + yOff, '#ffffff');
+    s.set(25, 10 + yOff, '#ffffff');
+
+    s.applyOutline('#14101c');
+    return s;
+  }
+
+  // Pebble Golem (Stages 1–4) with 4 distinct elemental palettes
+  const palettes: Record<
+    Exclude<GolemVariant, 'colossus'>,
+    {
+      bodyDark: string;
+      bodyMid: string;
+      bodyHi: string;
+      coreOuter: string;
+      coreInner: string;
+      accent: string;
+    }
+  > = {
+    granite: {
+      bodyDark: '#334155',
+      bodyMid: '#64748b',
+      bodyHi: '#94a3b8',
+      coreOuter: '#0284c7',
+      coreInner: '#7dd3fc',
+      accent: '#65a30d', // mossy pebble top
+    },
+    copper: {
+      bodyDark: '#78350f',
+      bodyMid: '#b45309',
+      bodyHi: '#f59e0b',
+      coreOuter: '#059669',
+      coreInner: '#6ee7b7',
+      accent: '#34d399', // oxidized copper shard
+    },
+    cobalt: {
+      bodyDark: '#1e3a8a',
+      bodyMid: '#2563eb',
+      bodyHi: '#60a5fa',
+      coreOuter: '#0891b2',
+      coreInner: '#cffafe',
+      accent: '#38bdf8', // glowing sapphire rune
+    },
+    magma: {
+      bodyDark: '#1c1917',
+      bodyMid: '#44403c',
+      bodyHi: '#78716c',
+      coreOuter: '#dc2626',
+      coreInner: '#fde047',
+      accent: '#f97316', // molten magma cracks
+    },
+  };
+
+  const pal = palettes[variant];
+  const s = new PixelSurface(36, 36);
+
+  // Stubby Pebble Feet
+  s.rect(11, 28, 5, 6, pal.bodyDark);
+  s.rect(20, 28, 5, 6, pal.bodyDark);
+
+  // Round Boulder Body
+  s.ellipse(18, 20 + yOff, 10, 9, pal.bodyDark);
+  s.ellipse(18, 19 + yOff, 9, 8, pal.bodyMid);
+  s.ellipse(15, 14 + yOff, 4, 2, pal.bodyHi);
+
+  // Elemental Ridge / Cracks on Top
+  s.hline(14, 22, 11 + yOff, pal.accent);
+  s.set(12, 18 + yOff, pal.accent);
+  s.set(24, 19 + yOff, pal.accent);
+
+  // Pebble Arms
+  s.rect(5, 17 + yOff, 4, 9, pal.bodyDark);
+  s.rect(6, 18 + yOff, 2, 7, pal.bodyMid);
+  s.rect(27, 17 + yOff, 4, 9, pal.bodyDark);
+  s.rect(28, 18 + yOff, 2, 7, pal.bodyMid);
+
+  // Glowing Golem Eyes
+  s.hline(13, 15, 16 + yOff, pal.coreInner);
+  s.hline(21, 23, 16 + yOff, pal.coreInner);
+
+  // Central Elemental Pebble Core
+  s.rect(16, 20 + yOff, 4, 4, pal.coreOuter);
+  s.rect(17, 21 + yOff, 2, 2, pal.coreInner);
+
+  s.applyOutline('#14101c');
+  return s;
+}
+
+export function GolemSprite({
+  variant = 'granite',
+  size = 104,
+  hit = false,
+  locked = false,
+  fillContainer = false,
+  className = '',
+}: {
+  variant?: GolemVariant;
+  size?: number;
+  hit?: boolean;
+  locked?: boolean;
+  fillContainer?: boolean;
+  className?: string;
+}) {
+  const [frame, setFrame] = useState(0);
+
+  useEffect(() => {
+    if (locked) return;
+    const t = window.setInterval(() => {
+      setFrame((f) => (f === 0 ? 1 : 0));
+    }, 560);
+    return () => clearInterval(t);
+  }, [locked]);
+
+  const surface = buildGolemSurface(variant, locked ? 0 : frame);
+
+  return (
+    <div
+      style={fillContainer ? undefined : { width: size, height: size }}
+      className={`relative inline-flex items-end justify-center transition-transform duration-150 ${
+        hit ? '-translate-y-2 translate-x-1 scale-95' : ''
+      } ${className}`}
+    >
+      <div
+        className="absolute bottom-0.5 left-1/2 -translate-x-1/2 w-[74%] h-3 rounded-full bg-black/70 blur-[2px]"
+        aria-hidden="true"
+      />
+      <PixelCanvas
+        surface={surface}
+        locked={locked}
+        hitFlash={hit}
+        className={`relative z-10 drop-shadow-[0_6px_8px_rgba(0,0,0,0.75)] ${
+          locked ? 'opacity-75' : ''
+        }`}
+      />
+    </div>
+  );
+}
+
 export function PixelCampfire({ size = 56 }: { size?: number }) {
   const [flameFrame, setFlameFrame] = useState(0);
 

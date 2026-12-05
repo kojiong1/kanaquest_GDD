@@ -1,5 +1,5 @@
 import React from 'react';
-import { Gift, HelpCircle, Headphones, Swords, Zap } from 'lucide-react';
+import { Compass, Gift, HelpCircle, Headphones, Zap } from 'lucide-react';
 import { PlayerState } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 
@@ -96,9 +96,9 @@ export function LobbyCampView({
         </button>
       </div>
 
-      {/* Centered Golden CAMPAIGN Button + Secondary Mode Cards Below */}
+      {/* Centered Golden ADVENTURE Button + Secondary Mode Cards Below */}
       <div className="my-auto py-4 space-y-3">
-        {/* Primary: Wide Glossy Golden-Orange CAMPAIGN Button */}
+        {/* Primary: Wide Glossy Golden-Orange ADVENTURE Button */}
         <button
           type="button"
           onClick={() => {
@@ -108,12 +108,14 @@ export function LobbyCampView({
           className="w-full py-5 rounded-2xl bg-gradient-to-r from-[#ffb703] via-[#fb8500] to-[#f97316] border-2 border-white/85 border-b-[6px] border-b-[#c2410c] shadow-xl hover:brightness-105 active:translate-y-0.5 active:border-b-2 transition-all flex items-center justify-center gap-3.5 text-white cursor-pointer"
         >
           <div className="w-12 h-12 rounded-2xl bg-white/25 border border-white/40 flex items-center justify-center shadow-inner shrink-0">
-            <Swords className="w-6 h-6" />
+            <Compass className="w-6 h-6" />
           </div>
           <div className="text-left">
-            <div className="font-rpg text-xl font-bold tracking-widest leading-none">CAMPAIGN</div>
+            <div className="font-rpg text-xl font-bold tracking-widest leading-none">
+              ADVENTURE
+            </div>
             <div className="text-[11px] font-bold text-amber-50/95 mt-1.5">
-              Story &amp; Tower Progression
+              Conquer the Word Realms
             </div>
           </div>
         </button>

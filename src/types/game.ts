@@ -6,6 +6,8 @@ export type ScreenId =
   | 'HIRAGANA_TOWER'
   | 'BATTLE';
 
+export type WorldId = 'world1' | 'world2';
+
 export type LobbyTab = 'GRIMOIRE' | 'CAMP' | 'INVENTORY' | 'SHOP' | 'LEADERBOARD';
 
 export type SpriteId =
@@ -38,6 +40,8 @@ export type GoblinPaletteId =
   | 'seal_royal';
 
 export type GoblinRole = 'scout' | 'spear' | 'archer' | 'shaman' | 'guardian';
+
+export type GolemVariant = 'granite' | 'copper' | 'cobalt' | 'magma' | 'colossus';
 
 export type RankTier = 'F' | 'E' | 'D' | 'C' | 'B' | 'A' | 'S';
 
@@ -74,6 +78,7 @@ export interface TowerStageConfig {
   label: string;
   enemyName: string;
   role: GoblinRole;
+  golemVariant?: GolemVariant;
   maxHp: number;
   atk: number;
   turnInterval: number;
@@ -85,6 +90,7 @@ export interface TowerStageConfig {
 
 export interface TowerFloor {
   floor: number;
+  worldId?: WorldId;
   name: string;
   subtitle: string;
   clanLabel: string;
@@ -116,6 +122,10 @@ export interface PlayerState {
   highestFloorCleared: number;
   floorStagesCleared: Record<number, number>;
   scrollStudiedFloors: number[];
+  chapter2Cleared: boolean;
+  world2HighestFloorCleared: number;
+  world2FloorStagesCleared: Record<number, number>;
+  world2ScrollStudiedFloors: number[];
   dailyStreak: number;
   lastActiveDate: string | null;
   dailyChestClaimedDate: string | null;

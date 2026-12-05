@@ -686,6 +686,469 @@ export const CHAPTER_1_FLOORS: TowerFloor[] = [
   },
 ];
 
+const kataA = KATAKANA_ROWS[0].items;
+const kataKa = KATAKANA_ROWS[1].items;
+const kataSa = KATAKANA_ROWS[2].items;
+const kataTa = KATAKANA_ROWS[3].items;
+const kataNa = KATAKANA_ROWS[4].items;
+const kataHa = KATAKANA_ROWS[5].items;
+const kataMa = KATAKANA_ROWS[6].items;
+const kataYa = KATAKANA_ROWS[7].items;
+const kataRa = KATAKANA_ROWS[8].items;
+const kataWa = KATAKANA_ROWS[9].items;
+
+const makeKataWords = (floor: number, pairs: Array<[string, string]>): KanaEntry[] =>
+  pairs.map(([char, romaji]) => ({
+    char,
+    romaji,
+    rowId: `kata_word_f${floor}`,
+    script: 'katakana',
+  }));
+
+const KATAKANA_STUDY_MNEMONICS: Record<number, StudyKanaItem[]> = {
+  1: [
+    { char: 'ア', romaji: 'a', mnemonic: 'Looks like a sharp capital "A" tilted sideways like an axe.' },
+    { char: 'イ', romaji: 'i', mnemonic: 'Resembles an easel standing on two angled legs ("ee-sel").' },
+    { char: 'ウ', romaji: 'u', mnemonic: 'Angular version of Hiragana う with a sharp top spike.' },
+    { char: 'エ', romaji: 'e', mnemonic: 'Shaped like an elevator door or an uppercase "I" beam.' },
+    { char: 'オ', romaji: 'o', mnemonic: 'An opera singer leaping forward with arms outstretched.' },
+  ],
+  2: [
+    { char: 'カ', romaji: 'ka', mnemonic: 'Angular twin of Hiragana か without the extra drop.' },
+    { char: 'キ', romaji: 'ki', mnemonic: 'The top half of a skeleton key (き) with sharp metal teeth.' },
+    { char: 'ク', romaji: 'ku', mnemonic: 'A sharp falcon wing slicing through the air ("koo!").' },
+    { char: 'ケ', romaji: 'ke', mnemonic: 'Looks like a tilted capital "K" for "ke".' },
+    { char: 'コ', romaji: 'ko', mnemonic: 'Two sharp corners forming a square bracket ("co-rner").' },
+  ],
+  3: [
+    { char: 'サ', romaji: 'sa', mnemonic: 'A bamboo fence or saddle post with two vertical stakes.' },
+    { char: 'シ', romaji: 'shi', mnemonic: 'A smiley face winking upward ("she" is smiling!).' },
+    { char: 'ス', romaji: 'su', mnemonic: 'A speed skater leaning forward on one blade.' },
+    { char: 'セ', romaji: 'se', mnemonic: 'Angular twin of Hiragana せ with a crisp hook.' },
+    { char: 'ソ', romaji: 'so', mnemonic: 'One short needle and one long thread ("sew") pointing down.' },
+  ],
+  4: [
+    { char: 'タ', romaji: 'ta', mnemonic: 'Looks like a tablet or price tag with a line inside.' },
+    { char: 'チ', romaji: 'chi', mnemonic: 'A cheerful cheerleader doing a high kick!' },
+    { char: 'ツ', romaji: 'tsu', mnemonic: 'Two raindrops falling from above into a wave (contrast with シ).' },
+    { char: 'テ', romaji: 'te', mnemonic: 'A telephone pole with two crossbars on top.' },
+    { char: 'ト', romaji: 'to', mnemonic: 'A totem pole with a single branch sticking right.' },
+  ],
+  6: [
+    { char: 'ナ', romaji: 'na', mnemonic: 'A curved knife blade crossing a handle ("na-ife").' },
+    { char: 'ニ', romaji: 'ni', mnemonic: 'Two horizontal needles — also the Kanji for two (二, ni)!' },
+    { char: 'ヌ', romaji: 'nu', mnemonic: 'Chopsticks crossing over a single noodle strand.' },
+    { char: 'ネ', romaji: 'ne', mnemonic: 'A flagpole standing beside a triangular pennant.' },
+    { char: 'ノ', romaji: 'no', mnemonic: 'A single diagonal slash meaning "NO!"' },
+  ],
+  7: [
+    { char: 'ハ', romaji: 'ha', mnemonic: 'Looks like a pitched roof or a "ha-ha" mustache.' },
+    { char: 'ヒ', romaji: 'hi', mnemonic: 'A person sitting down saying "hee!"' },
+    { char: 'フ', romaji: 'fu', mnemonic: 'The crisp triangular slope of Mount Fuji.' },
+    { char: 'ヘ', romaji: 'he', mnemonic: 'Identical to Hiragana へ — a mountain peak!' },
+    { char: 'ホ', romaji: 'ho', mnemonic: 'A holy cross with sparks flying off both sides.' },
+  ],
+  8: [
+    { char: 'マ', romaji: 'ma', mnemonic: 'A manta ray gliding with a pointed tail.' },
+    { char: 'ミ', romaji: 'mi', mnemonic: 'Three parallel claw marks ("mi" = three).' },
+    { char: 'ム', romaji: 'mu', mnemonic: 'A cow snout or a muscular arm flexing ("moo!").' },
+    { char: 'メ', romaji: 'me', mnemonic: 'An "X" scar across a warrior’s eye (me).' },
+    { char: 'モ', romaji: 'mo', mnemonic: 'Angular twin of Hiragana も with two horizontal bars.' },
+  ],
+  9: [
+    { char: 'ヤ', romaji: 'ya', mnemonic: 'Sharp geometric version of Hiragana や.' },
+    { char: 'ユ', romaji: 'yu', mnemonic: 'Looks like a U-boat submarine periscope ("you").' },
+    { char: 'ヨ', romaji: 'yo', mnemonic: 'A backward "E" — think "Yo, E!"' },
+    { char: 'ラ', romaji: 'ra', mnemonic: 'A raptor claw poised above a curved base.' },
+    { char: 'リ', romaji: 'ri', mnemonic: 'Two vertical reeds — nearly identical to Hiragana り.' },
+    { char: 'ル', romaji: 'ru', mnemonic: 'Two roots branching outward like a tree.' },
+    { char: 'レ', romaji: 're', mnemonic: 'A sharp razor blade edge angling upward.' },
+    { char: 'ロ', romaji: 'ro', mnemonic: 'A square robot mouth ("ro-bot").' },
+    { char: 'ワ', romaji: 'wa', mnemonic: 'A wine glass outline curving down.' },
+    { char: 'ヲ', romaji: 'wo', mnemonic: 'Two bars above a hook — rare particle "wo".' },
+    { char: 'ン', romaji: 'n', mnemonic: 'One dot and an upward sweep (like シ with one eye).' },
+  ],
+};
+
+function buildGolemStages(opts: {
+  floor: number;
+  clanPrefix: string;
+  bossName: string;
+  newKana: KanaEntry[];
+  prevKana: KanaEntry[];
+  words: KanaEntry[];
+  atkBase: number;
+  goldBase: number;
+  xpBase: number;
+}): TowerStageConfig[] {
+  const { floor, clanPrefix, bossName, newKana, prevKana, words, atkBase, goldBase, xpBase } = opts;
+  const spacedPool = prevKana.length > 0 ? [...newKana, ...prevKana] : newKana;
+  const bossPool = words.length > 0 ? [...newKana, ...words] : newKana;
+
+  if (floor === 5 || floor === 10) {
+    return [
+      {
+        stage: 5,
+        label: 'Citadel Exam · BOSS',
+        enemyName: bossName,
+        role: 'guardian',
+        golemVariant: 'colossus',
+        maxHp: 150,
+        atk: 20,
+        turnInterval: 4,
+        isBoss: true,
+        kanaPool: bossPool,
+        rewardGold: goldBase * 3 + 45,
+        rewardXp: xpBase * 3 + 65,
+      },
+    ];
+  }
+
+  return [
+    {
+      stage: 1,
+      label: 'Stage 1',
+      enemyName: `${clanPrefix} Granite Pebble`,
+      role: 'scout',
+      golemVariant: 'granite',
+      maxHp: 35,
+      atk: atkBase,
+      turnInterval: 3,
+      kanaPool: newKana,
+      rewardGold: goldBase,
+      rewardXp: xpBase,
+    },
+    {
+      stage: 2,
+      label: 'Stage 2',
+      enemyName: `${clanPrefix} Copper-Shard Golem`,
+      role: 'spear',
+      golemVariant: 'copper',
+      maxHp: 42,
+      atk: atkBase + 1,
+      turnInterval: 3,
+      kanaPool: spacedPool,
+      rewardGold: goldBase + 5,
+      rewardXp: xpBase + 8,
+    },
+    {
+      stage: 3,
+      label: 'Stage 3',
+      enemyName: `${clanPrefix} Cobalt-Core Golem`,
+      role: 'archer',
+      golemVariant: 'cobalt',
+      maxHp: 48,
+      atk: atkBase + 2,
+      turnInterval: 2,
+      kanaPool: newKana,
+      rewardGold: goldBase + 10,
+      rewardXp: xpBase + 14,
+    },
+    {
+      stage: 4,
+      label: 'Stage 4',
+      enemyName: `${clanPrefix} Magma-Crag Golem`,
+      role: 'shaman',
+      golemVariant: 'magma',
+      maxHp: 55,
+      atk: atkBase + 3,
+      turnInterval: 2,
+      kanaPool: words.length > 0 ? words : newKana,
+      rewardGold: goldBase + 15,
+      rewardXp: xpBase + 20,
+    },
+    {
+      stage: 5,
+      label: 'Stage 5 · BOSS',
+      enemyName: bossName,
+      role: 'guardian',
+      golemVariant: 'colossus',
+      maxHp: 95,
+      atk: atkBase + 6,
+      turnInterval: 2,
+      isBoss: true,
+      kanaPool: bossPool,
+      rewardGold: goldBase * 2 + 25,
+      rewardXp: xpBase * 2 + 35,
+    },
+  ];
+}
+
+const W2_F1_WORDS = makeKataWords(1, [
+  ['アイス', 'aisu'], ['エア', 'ea'], ['オアシス', 'oashisu'], ['イオ', 'io'],
+]);
+const W2_F2_WORDS = makeKataWords(2, [
+  ['イカ', 'ika'], ['カキ', 'kaki'], ['ケア', 'kea'], ['コア', 'koa'], ['キク', 'kiku'],
+]);
+const W2_F3_WORDS = makeKataWords(3, [
+  ['スシ', 'sushi'], ['アイス', 'aisu'], ['ケース', 'keesu'], ['ソース', 'soosu'], ['スキー', 'sukii'],
+]);
+const W2_F4_WORDS = makeKataWords(4, [
+  ['テスト', 'tesuto'], ['サイト', 'saito'], ['カット', 'katto'], ['チケット', 'chiketto'], ['コート', 'kooto'],
+]);
+const W2_TRIAL_1_KANA = [...kataA, ...kataKa, ...kataSa, ...kataTa];
+const W2_TRIAL_1_WORDS = [...W2_F1_WORDS, ...W2_F2_WORDS, ...W2_F3_WORDS, ...W2_F4_WORDS];
+
+const W2_F6_WORDS = makeKataWords(6, [
+  ['ナイフ', 'naifu'], ['テニス', 'tenisu'], ['ノート', 'nooto'], ['カヌー', 'kanuu'], ['ネクタイ', 'nekutai'],
+]);
+const W2_F7_WORDS = makeKataWords(7, [
+  ['コーヒー', 'koohii'], ['ホテル', 'hoteru'], ['ハーフ', 'haafu'], ['ソフト', 'sofuto'], ['ヒント', 'hinto'],
+]);
+const W2_F8_WORDS = makeKataWords(8, [
+  ['アニメ', 'anime'], ['メモ', 'memo'], ['チーム', 'chiimu'], ['ホーム', 'hoomu'], ['マスク', 'masuku'],
+]);
+const W2_F9_WORDS = makeKataWords(9, [
+  ['カメラ', 'kamera'], ['レモン', 'remon'], ['ワイン', 'wain'], ['タイヤ', 'taiya'], ['ユニオン', 'yunion'], ['ルール', 'ruuru'],
+]);
+const W2_TRIAL_2_KANA = [...kataNa, ...kataHa, ...kataMa, ...kataYa, ...kataRa, ...kataWa];
+const W2_TRIAL_2_WORDS = [...W2_F6_WORDS, ...W2_F7_WORDS, ...W2_F8_WORDS, ...W2_F9_WORDS];
+
+export const CHAPTER_2_FLOORS: TowerFloor[] = [
+  {
+    floor: 1,
+    worldId: 'world2',
+    name: 'Floor 1 · Vowels',
+    subtitle: 'Outer Quarry Gate',
+    clanLabel: 'Quarry Golems',
+    bossName: 'Quartz Colossus Core Guardian',
+    paletteId: 'slate',
+    kanaLabel: 'ア イ ウ エ オ (a · i · u · e · o)',
+    studyItems: KATAKANA_STUDY_MNEMONICS[1],
+    kanaPool: kataA,
+    wordPool: W2_F1_WORDS,
+    stages: buildGolemStages({
+      floor: 1,
+      clanPrefix: 'Quarry',
+      bossName: 'Quartz Colossus Core Guardian',
+      newKana: kataA,
+      prevKana: [],
+      words: W2_F1_WORDS,
+      atkBase: 10,
+      goldBase: 22,
+      xpBase: 28,
+    }),
+  },
+  {
+    floor: 2,
+    worldId: 'world2',
+    name: 'Floor 2 · K-Row',
+    subtitle: 'Cobalt Foundry',
+    clanLabel: 'Cobalt Golems',
+    bossName: 'Sapphire Colossus Core Guardian',
+    paletteId: 'frost',
+    kanaLabel: 'カ キ ク ケ コ (ka · ki · ku · ke · ko)',
+    studyItems: KATAKANA_STUDY_MNEMONICS[2],
+    kanaPool: kataKa,
+    wordPool: W2_F2_WORDS,
+    stages: buildGolemStages({
+      floor: 2,
+      clanPrefix: 'Cobalt',
+      bossName: 'Sapphire Colossus Core Guardian',
+      newKana: kataKa,
+      prevKana: kataA,
+      words: W2_F2_WORDS,
+      atkBase: 11,
+      goldBase: 26,
+      xpBase: 32,
+    }),
+  },
+  {
+    floor: 3,
+    worldId: 'world2',
+    name: 'Floor 3 · S-Row',
+    subtitle: 'Ironclad Bastion',
+    clanLabel: 'Ironclad Golems',
+    bossName: 'Steel Colossus Core Guardian',
+    paletteId: 'ash',
+    kanaLabel: 'サ シ ス セ ソ (sa · shi · su · se · so)',
+    studyItems: KATAKANA_STUDY_MNEMONICS[3],
+    kanaPool: kataSa,
+    wordPool: W2_F3_WORDS,
+    stages: buildGolemStages({
+      floor: 3,
+      clanPrefix: 'Ironclad',
+      bossName: 'Steel Colossus Core Guardian',
+      newKana: kataSa,
+      prevKana: kataKa,
+      words: W2_F3_WORDS,
+      atkBase: 12,
+      goldBase: 30,
+      xpBase: 38,
+    }),
+  },
+  {
+    floor: 4,
+    worldId: 'world2',
+    name: 'Floor 4 · T-Row',
+    subtitle: 'Copper Armory',
+    clanLabel: 'Copper Golems',
+    bossName: 'Bronze Colossus Core Guardian',
+    paletteId: 'copper',
+    kanaLabel: 'タ チ ツ テ ト (ta · chi · tsu · te · to)',
+    studyItems: KATAKANA_STUDY_MNEMONICS[4],
+    kanaPool: kataTa,
+    wordPool: W2_F4_WORDS,
+    stages: buildGolemStages({
+      floor: 4,
+      clanPrefix: 'Copper',
+      bossName: 'Bronze Colossus Core Guardian',
+      newKana: kataTa,
+      prevKana: kataSa,
+      words: W2_F4_WORDS,
+      atkBase: 13,
+      goldBase: 35,
+      xpBase: 44,
+    }),
+  },
+  {
+    floor: 5,
+    worldId: 'world2',
+    name: 'Floor 5 · Citadel Exam I',
+    subtitle: 'First Rune Exam (ア–ト)',
+    clanLabel: 'Rune Wardens',
+    bossName: 'Imperial Rune Colossus',
+    paletteId: 'seal_gold',
+    isTrial: true,
+    kanaLabel: 'Approval Exam · 20 Characters (ア–ト)',
+    studyItems: [],
+    kanaPool: W2_TRIAL_1_KANA,
+    wordPool: W2_TRIAL_1_WORDS,
+    stages: buildGolemStages({
+      floor: 5,
+      clanPrefix: 'Rune',
+      bossName: 'Imperial Rune Colossus',
+      newKana: W2_TRIAL_1_KANA,
+      prevKana: [],
+      words: W2_TRIAL_1_WORDS,
+      atkBase: 14,
+      goldBase: 42,
+      xpBase: 52,
+    }),
+  },
+  {
+    floor: 6,
+    worldId: 'world2',
+    name: 'Floor 6 · N-Row',
+    subtitle: 'Amethyst Vault',
+    clanLabel: 'Amethyst Golems',
+    bossName: 'Amethyst Colossus Core Guardian',
+    paletteId: 'amethyst',
+    kanaLabel: 'ナ ニ ヌ ネ ノ (na · ni · nu · ne · no)',
+    studyItems: KATAKANA_STUDY_MNEMONICS[6],
+    kanaPool: kataNa,
+    wordPool: W2_F6_WORDS,
+    stages: buildGolemStages({
+      floor: 6,
+      clanPrefix: 'Amethyst',
+      bossName: 'Amethyst Colossus Core Guardian',
+      newKana: kataNa,
+      prevKana: kataTa,
+      words: W2_F6_WORDS,
+      atkBase: 14,
+      goldBase: 46,
+      xpBase: 56,
+    }),
+  },
+  {
+    floor: 7,
+    worldId: 'world2',
+    name: 'Floor 7 · H-Row',
+    subtitle: 'Ember Kiln',
+    clanLabel: 'Magma Golems',
+    bossName: 'Crimson Colossus Core Guardian',
+    paletteId: 'crimson',
+    kanaLabel: 'ハ ヒ フ ヘ ホ (ha · hi · fu · he · ho)',
+    studyItems: KATAKANA_STUDY_MNEMONICS[7],
+    kanaPool: kataHa,
+    wordPool: W2_F7_WORDS,
+    stages: buildGolemStages({
+      floor: 7,
+      clanPrefix: 'Ember',
+      bossName: 'Crimson Colossus Core Guardian',
+      newKana: kataHa,
+      prevKana: kataNa,
+      words: W2_F7_WORDS,
+      atkBase: 15,
+      goldBase: 52,
+      xpBase: 62,
+    }),
+  },
+  {
+    floor: 8,
+    worldId: 'world2',
+    name: 'Floor 8 · M-Row',
+    subtitle: 'Glacial Rampart',
+    clanLabel: 'Glacial Golems',
+    bossName: 'Frost Colossus Core Guardian',
+    paletteId: 'frost',
+    kanaLabel: 'マ ミ ム メ モ (ma · mi · mu · me · mo)',
+    studyItems: KATAKANA_STUDY_MNEMONICS[8],
+    kanaPool: kataMa,
+    wordPool: W2_F8_WORDS,
+    stages: buildGolemStages({
+      floor: 8,
+      clanPrefix: 'Glacial',
+      bossName: 'Frost Colossus Core Guardian',
+      newKana: kataMa,
+      prevKana: kataHa,
+      words: W2_F8_WORDS,
+      atkBase: 16,
+      goldBase: 58,
+      xpBase: 68,
+    }),
+  },
+  {
+    floor: 9,
+    worldId: 'world2',
+    name: 'Floor 9 · Y · R · W · N',
+    subtitle: 'Solar Citadel',
+    clanLabel: 'Solar Golems',
+    bossName: 'Aurelia Colossus Core Guardian',
+    paletteId: 'amber',
+    kanaLabel: 'ヤユヨ ・ ラリルレロ ・ ワヲン (11 chars)',
+    studyItems: KATAKANA_STUDY_MNEMONICS[9],
+    kanaPool: [...kataYa, ...kataRa, ...kataWa],
+    wordPool: W2_F9_WORDS,
+    stages: buildGolemStages({
+      floor: 9,
+      clanPrefix: 'Solar',
+      bossName: 'Aurelia Colossus Core Guardian',
+      newKana: [...kataYa, ...kataRa, ...kataWa],
+      prevKana: kataMa,
+      words: W2_F9_WORDS,
+      atkBase: 17,
+      goldBase: 65,
+      xpBase: 76,
+    }),
+  },
+  {
+    floor: 10,
+    worldId: 'world2',
+    name: 'Floor 10 · Citadel Exam II',
+    subtitle: 'Final Citadel Exam (ナ–ン)',
+    clanLabel: 'Grand Citadel Wardens',
+    bossName: 'Grand Citadel Colossus',
+    paletteId: 'seal_royal',
+    isTrial: true,
+    kanaLabel: 'Final Exam · 26 Characters (ナ–ン)',
+    studyItems: [],
+    kanaPool: W2_TRIAL_2_KANA,
+    wordPool: W2_TRIAL_2_WORDS,
+    stages: buildGolemStages({
+      floor: 10,
+      clanPrefix: 'Citadel',
+      bossName: 'Grand Citadel Colossus',
+      newKana: W2_TRIAL_2_KANA,
+      prevKana: [],
+      words: W2_TRIAL_2_WORDS,
+      atkBase: 18,
+      goldBase: 80,
+      xpBase: 95,
+    }),
+  },
+];
+
 export const GOBLIN_PALETTES: Record<
   GoblinPaletteId,
   {
@@ -815,10 +1278,17 @@ export const DEFAULT_PLAYER_STATE: PlayerState = {
   potions: 2,
   hintScrolls: 1,
   slimesDefeated: 0,
+  
   chapter1Cleared: false,
   highestFloorCleared: 0,
   floorStagesCleared: {},
   scrollStudiedFloors: [],
+
+  chapter2Cleared: false,
+  world2HighestFloorCleared: 0,
+  world2FloorStagesCleared: {},
+  world2ScrollStudiedFloors: [],
+
   dailyStreak: 1,
   lastActiveDate: null,
   dailyChestClaimedDate: null,

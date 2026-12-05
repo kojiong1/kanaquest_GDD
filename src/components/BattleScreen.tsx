@@ -14,18 +14,26 @@ import {
   X,
 } from 'lucide-react';
 import { SettingsModal } from './LobbyModals';
-import { GoblinSprite } from './PixelSprites';
-import { CHAPTER_1_FLOORS, FIXED_BASE_ATK, HIRAGANA_ROWS } from '../data/kanaData';
+import { GoblinSprite, GolemSprite } from './PixelSprites';
+import {
+  CHAPTER_1_FLOORS,
+  CHAPTER_2_FLOORS,
+  FIXED_BASE_ATK,
+  HIRAGANA_ROWS,
+  KATAKANA_ROWS,
+} from '../data/kanaData';
 import {
   AudioSettings,
   KanaEntry,
   PlayerState,
   TowerFloor,
   TowerStageConfig,
+  WorldId,
 } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 
 interface BattleScreenProps {
+  worldId?: WorldId;
   floorNumber: number;
   stageNumber: number;
   player: PlayerState;
@@ -90,11 +98,68 @@ const ARENA_PARTICLES = [
 function BattleArenaBackdrop({
   floorNumber,
   isBoss,
+  isWorld2,
 }: {
   floorNumber: number;
   isBoss: boolean;
+  isWorld2: boolean;
 }) {
   if (!isBoss) {
+    if (isWorld2) {
+      return (
+        <div
+          className="pointer-events-none absolute inset-0 overflow-hidden bg-[#0f172a] z-0"
+          aria-hidden="true"
+        >
+          <svg
+            viewBox="0 0 400 260"
+            preserveAspectRatio="xMidYMid slice"
+            className="absolute inset-0 w-full h-full"
+          >
+            <defs>
+              <linearGradient id="citadelWallBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#0c1324" />
+                <stop offset="55%" stopColor="#1e293b" />
+                <stop offset="100%" stopColor="#334155" />
+              </linearGradient>
+              <linearGradient id="citadelFloorBg" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#1e293b" />
+                <stop offset="45%" stopColor="#334155" />
+                <stop offset="100%" stopColor="#0f172a" />
+              </linearGradient>
+              <radialGradient id="runeGlow" cx="50%" cy="50%" r="50%">
+                <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.5" />
+                <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+              </radialGradient>
+            </defs>
+
+            <rect width="400" height="175" fill="url(#citadelWallBg)" />
+
+            {/* Citadel Battlements & Ruined Pillars */}
+            <polygon
+              points="0,175 0,55 40,55 40,75 80,75 80,45 130,45 130,85 270,85 270,45 320,45 320,75 360,75 360,55 400,55 400,175"
+              fill="#151f33"
+            />
+            <rect x="44" y="68" width="24" height="104" fill="#1e293b" stroke="#475569" strokeWidth="1.5" />
+            <rect x="332" y="68" width="24" height="104" fill="#1e293b" stroke="#475569" strokeWidth="1.5" />
+
+            {/* Floating Cyan Rune Core Orbs */}
+            <circle cx="56" cy="112" r="26" fill="url(#runeGlow)" />
+            <polygon points="56,98 66,112 56,126 46,112" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1.5" />
+
+            <circle cx="344" cy="112" r="26" fill="url(#runeGlow)" />
+            <polygon points="344,98 354,112 344,126 334,112" fill="#38bdf8" stroke="#e0f2fe" strokeWidth="1.5" />
+
+            {/* Stone Fortress Floor */}
+            <rect x="0" y="168" width="400" height="92" fill="url(#citadelFloorBg)" />
+            <line x1="0" y1="168" x2="400" y2="168" stroke="#38bdf8" strokeWidth="2" opacity="0.6" />
+            <line x1="120" y1="168" x2="70" y2="260" stroke="#475569" strokeWidth="2" />
+            <line x1="280" y1="168" x2="330" y2="260" stroke="#475569" strokeWidth="2" />
+          </svg>
+        </div>
+      );
+    }
+
     return (
       <div
         className="pointer-events-none absolute inset-0 overflow-hidden bg-[#14112b] z-0"
@@ -122,10 +187,8 @@ function BattleArenaBackdrop({
             </radialGradient>
           </defs>
 
-          {/* Back Cavern Wall */}
           <rect width="400" height="175" fill="url(#caveWallBg)" />
 
-          {/* Distant Rock Ridges & Cavern Arch Silhouettes */}
           <polygon
             points="0,175 0,72 48,48 105,82 162,40 232,44 295,78 352,45 400,68 400,175"
             fill="#1a1638"
@@ -135,7 +198,6 @@ function BattleArenaBackdrop({
             fill="#221d47"
           />
 
-          {/* Stalactites Hanging from Ceiling */}
           <polygon points="18,0 44,0 31,44" fill="#100d24" />
           <polygon points="78,0 98,0 88,30" fill="#161233" />
           <polygon points="145,0 163,0 154,24" fill="#100d24" />
@@ -143,7 +205,6 @@ function BattleArenaBackdrop({
           <polygon points="305,0 328,0 316,42" fill="#100d24" />
           <polygon points="362,0 388,0 375,34" fill="#161233" />
 
-          {/* Glowing Cave Crystals (Left & Right) */}
           <circle cx="52" cy="148" r="34" fill="url(#crystalGlow)" />
           <g transform="translate(36, 126)">
             <polygon points="10,28 16,4 22,28" fill="#38bdf8" />
@@ -159,11 +220,9 @@ function BattleArenaBackdrop({
             <polygon points="3,28 8,13 13,28" fill="#a5b4fc" />
           </g>
 
-          {/* 2.5D Perspective Cavern Floor (Nintendo DS Horizon) */}
           <rect x="0" y="168" width="400" height="92" fill="url(#caveFloorBg)" />
           <line x1="0" y1="168" x2="400" y2="168" stroke="#4c438a" strokeWidth="2" />
 
-          {/* Subtle Floor Rock Cracks & Pebbles */}
           <ellipse cx="75" cy="196" rx="14" ry="4" fill="#231d47" opacity="0.7" />
           <ellipse cx="325" cy="204" rx="18" ry="5" fill="#231d47" opacity="0.7" />
           <ellipse cx="110" cy="232" rx="22" ry="5" fill="#181336" opacity="0.65" />
@@ -172,7 +231,6 @@ function BattleArenaBackdrop({
       </div>
     );
   }
-  
 
   const theme = BOSS_ARENA_THEMES[floorNumber] ?? BOSS_ARENA_THEMES[1];
   const isExamFloor = floorNumber === 5 || floorNumber === 10;
@@ -218,16 +276,13 @@ function BattleArenaBackdrop({
           </radialGradient>
         </defs>
 
-        {/* Royal Cavern Back Wall */}
         <rect width="400" height="172" fill="url(#throneWallBg)" />
 
-        {/* Cavern Stalactites Framing the Throne Room */}
         <polygon points="0,0 38,0 18,46" fill={isExamFloor ? '#140307' : '#0e0617'} />
         <polygon points="34,0 64,0 48,30" fill={isExamFloor ? '#24060d' : '#170a24'} />
         <polygon points="336,0 368,0 352,32" fill={isExamFloor ? '#24060d' : '#170a24'} />
         <polygon points="364,0 400,0 384,48" fill={isExamFloor ? '#140307' : '#0e0617'} />
 
-        {/* Carved Stone Throne Archway */}
         <path
           d="M 122 172 L 122 86 Q 200 34 278 86 L 278 172 Z"
           fill={isExamFloor ? '#2b0710' : '#1b0d29'}
@@ -239,7 +294,6 @@ function BattleArenaBackdrop({
           fill={isExamFloor ? '#1a0409' : '#12081c'}
         />
 
-        {/* Goblin King's Stone & Gold Throne */}
         <g transform="translate(166, 84)">
           <rect
             x="8"
@@ -259,7 +313,6 @@ function BattleArenaBackdrop({
           <rect x="12" y="60" width="44" height="14" fill={isExamFloor ? '#312e81' : '#be123c'} />
         </g>
 
-        {/* Left & Right Stone Pillars with Flaming Torches */}
         <rect
           x="64"
           y="64"
@@ -279,19 +332,16 @@ function BattleArenaBackdrop({
           strokeWidth="1.5"
         />
 
-        {/* Left Torch */}
         <circle cx="75" cy="96" r="28" fill="url(#torchGlow)" />
         <rect x="72" y="102" width="6" height="16" fill="#78350f" />
         <path d="M75 84 Q83 94 75 103 Q67 94 75 84 Z" fill="#f97316" />
         <path d="M75 89 Q79 95 75 101 Q71 95 75 89 Z" fill="#fef08a" />
 
-        {/* Right Torch */}
         <circle cx="325" cy="96" r="28" fill="url(#torchGlow)" />
         <rect x="322" y="102" width="6" height="16" fill="#78350f" />
         <path d="M325 84 Q333 94 325 103 Q317 94 325 84 Z" fill="#f97316" />
         <path d="M325 89 Q329 95 325 101 Q321 95 325 89 Z" fill="#fef08a" />
 
-        {/* 2.5D Perspective Throne Room Floor */}
         <rect x="0" y="170" width="400" height="90" fill="url(#throneFloorBg)" />
         <line
           x1="0"
@@ -302,7 +352,6 @@ function BattleArenaBackdrop({
           strokeWidth="2"
         />
 
-        {/* Royal Carpet Runner with Gold Trim in Perspective */}
         <polygon
           points="168,170 232,170 268,260 132,260"
           fill={isExamFloor ? '#1e1b4b' : '#881337'}
@@ -310,7 +359,6 @@ function BattleArenaBackdrop({
         <line x1="168" y1="170" x2="132" y2="260" stroke="#fbbf24" strokeWidth="2.5" />
         <line x1="232" y1="170" x2="268" y2="260" stroke="#fbbf24" strokeWidth="2.5" />
 
-        {/* Throne Dais Steps */}
         <rect x="148" y="164" width="104" height="6" fill="#3f2859" stroke="#f59e0b" strokeWidth="1" />
         <rect x="138" y="170" width="124" height="7" fill="#321f47" stroke="#f59e0b" strokeWidth="1" />
       </svg>
@@ -347,6 +395,7 @@ function buildQuestion(
   const candidates = pool.length > 1 && prevChar ? pool.filter((k) => k.char !== prevChar) : pool;
   const target = candidates[Math.floor(Math.random() * candidates.length)];
   const isWord = target.char.length > 1;
+  const isKatakana = target.script === 'katakana';
 
   const sameTypePool = pool.filter((k) => (k.char.length > 1) === isWord);
   const wrongPool = Array.from(
@@ -355,8 +404,8 @@ function buildQuestion(
 
   if (wrongPool.length < 3) {
     const globalFallback = isWord
-      ? CHAPTER_1_FLOORS.flatMap((f) => f.wordPool)
-      : HIRAGANA_ROWS.flatMap((r) => r.items);
+      ? (isKatakana ? CHAPTER_2_FLOORS : CHAPTER_1_FLOORS).flatMap((f) => f.wordPool)
+      : (isKatakana ? KATAKANA_ROWS : HIRAGANA_ROWS).flatMap((r) => r.items);
 
     const fallbackRomaji = Array.from(
       new Set(
@@ -387,6 +436,7 @@ function buildQuestion(
 }
 
 export function BattleScreen({
+  worldId = 'world1',
   floorNumber,
   stageNumber,
   player,
@@ -402,9 +452,12 @@ export function BattleScreen({
   onReturnToTower,
   onReturnToCamp,
 }: BattleScreenProps) {
+  const isWorld2 = worldId === 'world2';
+  const activeChapters = isWorld2 ? CHAPTER_2_FLOORS : CHAPTER_1_FLOORS;
+
   const floor = useMemo(
-    () => CHAPTER_1_FLOORS.find((f) => f.floor === floorNumber) ?? CHAPTER_1_FLOORS[0],
-    [floorNumber]
+    () => activeChapters.find((f) => f.floor === floorNumber) ?? activeChapters[0],
+    [activeChapters, floorNumber]
   );
 
   const stageConfig = useMemo(
@@ -437,22 +490,23 @@ export function BattleScreen({
   const [bagOpen, setBagOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [runConfirmOpen, setRunConfirmOpen] = useState(false);
+  const [bossAheadModalOpen, setBossAheadModalOpen] = useState(false);
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
 
   const [outcome, setOutcome] = useState<
-  | null
-  | {
-      type: 'victory';
-      leveledUp: boolean;
-      newLevel: number;
-      unlockedKingSlime: boolean;
-      unlockedAzureSlime: boolean;
-      earnedGold: number;
-      earnedXp: number;
-      isRepeatClear: boolean;
-    }
-  | { type: 'defeat' }
->(null);
+    | null
+    | {
+        type: 'victory';
+        leveledUp: boolean;
+        newLevel: number;
+        unlockedKingSlime: boolean;
+        unlockedAzureSlime: boolean;
+        earnedGold: number;
+        earnedXp: number;
+        isRepeatClear: boolean;
+      }
+    | { type: 'defeat' }
+  >(null);
 
   const floatIdRef = useRef(1);
   const timeoutsRef = useRef<number[]>([]);
@@ -482,6 +536,7 @@ export function BattleScreen({
     setTurnBusy(false);
     setBagOpen(false);
     setRunConfirmOpen(false);
+    setBossAheadModalOpen(false);
     setOutcome(null);
     setFloatingTexts([]);
   }, [floor, stageConfig]);
@@ -677,7 +732,6 @@ export function BattleScreen({
   const isMonsterImminent = monsterTurnCountdown <= 1;
   const isTwoCharWord = question.target.char.length > 1;
   const totalAtk = FIXED_BASE_ATK + player.attackBonus;
-
   const isPlayerLowHp = playerHpPct <= 25;
 
   return (
@@ -703,7 +757,11 @@ export function BattleScreen({
 
       {/* ================= UPPER BATTLE STAGE (EXACT 52% HEIGHT) ================= */}
       <div className="relative h-[52%] shrink-0 w-full overflow-hidden flex flex-col justify-between z-10">
-        <BattleArenaBackdrop floorNumber={floor.floor} isBoss={isBossBattle} />
+        <BattleArenaBackdrop
+          floorNumber={floor.floor}
+          isBoss={isBossBattle}
+          isWorld2={isWorld2}
+        />
 
         {/* Top Battle Pill Bar */}
         <div className="relative z-30 flex items-center justify-between px-3 pt-2.5">
@@ -802,18 +860,23 @@ export function BattleScreen({
                 : ''
             }`}
           >
-            {/* Boss Charge Aura Ring */}
             {bossCharging && (
               <div className="pointer-events-none absolute -inset-3 rounded-full border-2 border-amber-300 bg-amber-400/20 animate-ping" />
             )}
 
-            <GoblinSprite
-              role={stageConfig.role}
-              paletteId={floor.paletteId}
-              size={isBossBattle ? 114 : 94}
-            />
+            {isWorld2 ? (
+              <GolemSprite
+                variant={stageConfig.golemVariant ?? (isBossBattle ? 'colossus' : 'granite')}
+                size={isBossBattle ? 116 : 96}
+              />
+            ) : (
+              <GoblinSprite
+                role={stageConfig.role}
+                paletteId={floor.paletteId}
+                size={isBossBattle ? 114 : 94}
+              />
+            )}
 
-            {/* Slash / Scratch Effect explicitly rendered ABOVE monster sprite */}
             {slashVisible && (
               <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center">
                 <div className="w-24 h-1.5 bg-white rounded-full rotate-[-35deg] shadow-[0_0_16px_#fde047,0_0_8px_#ffffff]" />
@@ -833,11 +896,10 @@ export function BattleScreen({
               ))}
           </div>
 
-          {/* Boss Special Attack Banner */}
           {bossShockwave && (
             <div className="pointer-events-none absolute inset-x-0 bottom-3 z-40 flex flex-col items-center justify-center">
               <span className="px-3 py-0.5 rounded-full bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 border border-amber-200 text-white font-rpg text-[11px] font-black tracking-widest uppercase shadow-[0_0_18px_rgba(251,191,36,0.9)] animate-bounce">
-                ROYAL SMASH!
+                {isWorld2 ? 'COLOSSUS SLAM!' : 'ROYAL SMASH!'}
               </span>
             </div>
           )}
@@ -932,12 +994,15 @@ export function BattleScreen({
             ))}
         </div>
 
-        {/* Interactive Area (Kana Prompt + Choices OR Full-Cover Battle Bag) */}
+        {/* Interactive Area */}
         <div className="relative flex-1 min-h-0 flex flex-col justify-between mt-2">
-          {/* Kana Prompt Card */}
           <div className="mb-2 flex-1 min-h-0 rounded-2xl bg-gradient-to-b from-indigo-50 to-white border-2 border-indigo-200 flex flex-col items-center justify-center px-3 py-2 relative">
             <span className="text-[10px] font-extrabold uppercase tracking-widest text-indigo-500 mb-0.5">
-              {isTwoCharWord ? 'READ THE WORD' : 'READ THE HIRAGANA'}
+              {isTwoCharWord
+                ? 'READ THE WORD'
+                : question.target.script === 'katakana'
+                ? 'READ THE KATAKANA'
+                : 'READ THE HIRAGANA'}
             </span>
 
             <div
@@ -959,7 +1024,6 @@ export function BattleScreen({
             )}
           </div>
 
-          {/* 4 Romaji Choice Buttons */}
           <div className="grid grid-cols-2 gap-2">
             {question.choices.map((choice) => {
               const isDisabled = disabledChoices.includes(choice);
@@ -1006,7 +1070,6 @@ export function BattleScreen({
               </div>
 
               <div className="flex-1 flex flex-col justify-center space-y-2.5 my-2">
-                {/* Healing Potion */}
                 <button
                   type="button"
                   disabled={player.potions <= 0 || playerHp >= player.maxHp || turnBusy}
@@ -1026,7 +1089,6 @@ export function BattleScreen({
                   </span>
                 </button>
 
-                {/* Hint Scroll (Sealed in Boss Battle) */}
                 <button
                   type="button"
                   disabled={isBossBattle || player.hintScrolls <= 0 || turnBusy}
@@ -1044,7 +1106,7 @@ export function BattleScreen({
                     </div>
                     <div className="text-[11px] font-semibold text-sky-700">
                       {isBossBattle
-                        ? 'Sealed by Boss aura during Stage 5!'
+                        ? 'Sealed by Boss aura during Boss battles!'
                         : 'Removes two incorrect romaji choices'}
                     </div>
                   </div>
@@ -1066,6 +1128,54 @@ export function BattleScreen({
         </div>
       </div>
 
+      {/* ================= BOSS STAGE AHEAD MODAL (AFTER STAGE 4) ================= */}
+      {bossAheadModalOpen && (
+        <div className="absolute inset-0 z-[60] bg-[#120e36]/90 backdrop-blur-xs flex items-center justify-center p-4">
+          <div className="w-full max-w-[340px] rounded-3xl bg-white p-5 text-center border-2 border-amber-400 shadow-2xl">
+            <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-b from-amber-100 to-rose-100 border-2 border-amber-300 flex items-center justify-center mb-2.5">
+              {isWorld2 ? (
+                <GolemSprite variant="colossus" size={44} />
+              ) : (
+                <GoblinSprite role="guardian" paletteId={floor.paletteId} size={44} />
+              )}
+            </div>
+            <span className="inline-block px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase tracking-wider mb-1">
+              FLOOR {floor.floor} · STAGE 5 / 5
+            </span>
+            <h3 className="font-rpg text-lg font-bold text-indigo-950 tracking-wide mb-1.5">
+              BOSS STAGE AHEAD!
+            </h3>
+            <p className="text-xs font-semibold text-slate-600 leading-relaxed mb-4">
+              <strong className="text-slate-900">{floor.bossName}</strong> awaits you in the Throne Room. Hint Scrolls are <strong className="text-rose-600">SEALED</strong>. Ready to advance with {playerHp}/{player.maxHp} HP?
+            </p>
+            <div className="grid grid-cols-2 gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playConfirm();
+                  setBossAheadModalOpen(false);
+                  onAdvanceStage(floor.floor, 5, playerHp);
+                }}
+                className="min-h-[44px] rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] border-2 border-[#ea580c] border-b-4 text-white font-rpg text-xs font-bold cursor-pointer"
+              >
+                CHALLENGE BOSS
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  audioEngine.playTick();
+                  setBossAheadModalOpen(false);
+                  onReturnToTower();
+                }}
+                className="min-h-[44px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-rpg text-xs font-bold cursor-pointer"
+              >
+                RETURN
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* ================= RUN CONFIRMATION MODAL ================= */}
       {runConfirmOpen && (
         <div className="absolute inset-0 z-50 bg-[#120e36]/80 backdrop-blur-xs flex items-center justify-center p-4">
@@ -1074,7 +1184,7 @@ export function BattleScreen({
               RETREAT FROM BATTLE?
             </h3>
             <p className="text-xs font-semibold text-slate-600 mb-4">
-              Your current stage progress will be lost and you will return to the Hiragana Tower.
+              Your current stage progress will be lost and you will return to the realm floor list.
             </p>
             <div className="grid grid-cols-2 gap-2.5">
               <button
@@ -1145,24 +1255,39 @@ export function BattleScreen({
                   <button
                     type="button"
                     onClick={() => {
+                      if (stageNumber === 4) {
+                        audioEngine.playTick();
+                        setBossAheadModalOpen(true);
+                        return;
+                      }
                       audioEngine.playConfirm();
                       onAdvanceStage(floor.floor, stageNumber + 1, playerHp);
                     }}
                     className="w-full min-h-[44px] rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] border-2 border-[#ea580c] border-b-4 text-white font-rpg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>NEXT STAGE ({stageNumber + 1}/5)</span>
+                    <span>
+                      {stageNumber === 4
+                        ? 'PROCEED TO BOSS (5/5)'
+                        : `NEXT STAGE (${stageNumber + 1}/5)`}
+                    </span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
-                ) : floor.floor < CHAPTER_1_FLOORS.length ? (
+                ) : floor.floor < activeChapters.length ? (
                   <button
                     type="button"
                     onClick={() => {
+                      const nextFl = floor.floor + 1;
+                      const isNextExam = nextFl === 5 || nextFl === 10;
                       audioEngine.playConfirm();
-                      onAdvanceStage(floor.floor + 1, 1, playerHp);
+                      onAdvanceStage(nextFl, isNextExam ? 5 : 1, playerHp);
                     }}
                     className="w-full min-h-[44px] rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] border-2 border-[#ea580c] border-b-4 text-white font-rpg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                   >
-                    <span>NEXT FLOOR (F{floor.floor + 1})</span>
+                    <span>
+                      {floor.floor + 1 === 5 || floor.floor + 1 === 10
+                        ? `ENTER FLOOR ${floor.floor + 1} EXAM`
+                        : `NEXT FLOOR (F${floor.floor + 1})`}
+                    </span>
                     <ChevronRight className="w-4 h-4" />
                   </button>
                 ) : null}
@@ -1175,7 +1300,7 @@ export function BattleScreen({
                   }}
                   className="w-full min-h-[40px] rounded-2xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-rpg text-xs font-bold cursor-pointer"
                 >
-                  RETURN TO TOWER
+                  RETURN TO FLOORS
                 </button>
               </div>
             </div>
@@ -1199,7 +1324,7 @@ export function BattleScreen({
                   className="w-full min-h-[44px] rounded-2xl bg-indigo-600 hover:bg-indigo-500 text-white font-rpg text-xs font-bold flex items-center justify-center gap-1.5 cursor-pointer"
                 >
                   <RotateCcw className="w-4 h-4" />
-                  <span>BACK TO TOWER</span>
+                  <span>BACK TO FLOORS</span>
                 </button>
                 <button
                   type="button"

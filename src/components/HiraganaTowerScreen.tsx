@@ -13,20 +13,22 @@ import {
   Swords,
 } from 'lucide-react';
 import { CasualBackdrop } from './Hd2dUI';
-import { GoblinSprite } from './PixelSprites';
+import { GoblinSprite, GolemSprite } from './PixelSprites';
 import { StudyScrollModal } from './StudyScrollModal';
-import { CHAPTER_1_FLOORS } from '../data/kanaData';
-import { PlayerState, TowerFloor } from '../types/game';
+import { CHAPTER_1_FLOORS, CHAPTER_2_FLOORS } from '../data/kanaData';
+import { PlayerState, TowerFloor, WorldId } from '../types/game';
 import { audioEngine } from '../utils/audioEngine';
 
 interface HiraganaTowerScreenProps {
+  worldId: WorldId;
   player: PlayerState;
   onBackToLobby: () => void;
-  onCompleteStudyScroll: (floorNumber: number) => void;
-  onStartBattleStage: (floorNumber: number, stageNumber: number) => void;
+  onCompleteStudyScroll: (floorNumber: number, worldId: WorldId) => void;
+  onStartBattleStage: (floorNumber: number, stageNumber: number, worldId: WorldId) => void;
 }
 
 export function HiraganaTowerScreen({
+  worldId,
   player,
   onBackToLobby,
   onCompleteStudyScroll,
@@ -39,11 +41,21 @@ export function HiraganaTowerScreen({
 
   const [bossConfirmFloor, setBossConfirmFloor] = useState<TowerFloor | null>(null);
 
-  const totalStarsEarned = CHAPTER_1_FLOORS.reduce((sum, fl) => {
-    const isFloorCleared = fl.floor <= player.highestFloorCleared;
-    const cleared = isFloorCleared
-      ? 5
-      : player.floorStagesCleared[fl.floor] ?? 0;
+  const isWorld2 = worldId === 'world2';
+  const floors = isWorld2 ? CHAPTER_2_FLOORS : CHAPTER_1_FLOORS;
+  const highestFloorCleared = isWorld2
+    ? player.world2HighestFloorCleared ?? 0
+    : player.highestFloorCleared;
+  const floorStagesClearedMap = isWorld2
+    ? player.world2FloorStagesCleared ?? {}
+    : player.floorStagesCleared;
+  const scrollStudiedList = isWorld2
+    ? player.world2ScrollStudiedFloors ?? []
+    : player.scrollStudiedFloors;
+
+  const totalStarsEarned = floors.reduce((sum, fl) => {
+    const isFloorCleared = fl.floor <= highestFloorCleared;
+    const cleared = isFloorCleared ? 5 : floorStagesClearedMap[fl.floor] ?? 0;
     return sum + Math.min(5, cleared);
   }, 0);
 
@@ -58,7 +70,7 @@ export function HiraganaTowerScreen({
     const needsFirstTimeScroll =
       !floor.isTrial &&
       stageNum === 1 &&
-      !player.scrollStudiedFloors.includes(floor.floor);
+      !scrollStudiedList.includes(floor.floor);
 
     if (needsFirstTimeScroll) {
       audioEngine.playConfirm();
@@ -67,7 +79,7 @@ export function HiraganaTowerScreen({
     }
 
     audioEngine.playConfirm();
-    onStartBattleStage(floor.floor, stageNum);
+    onStartBattleStage(floor.floor, stageNum, worldId);
   };
 
   return (
@@ -86,11 +98,15 @@ export function HiraganaTowerScreen({
             className="min-h-[36px] px-3 py-1 rounded-full bg-white text-indigo-950 hover:brightness-95 active:scale-95 flex items-center gap-1.5 text-xs font-extrabold transition-all cursor-pointer shrink-0 shadow-xs"
           >
             <ArrowLeft className="w-3.5 h-3.5 text-indigo-700" />
-            <span>LOBBY</span>
+            <span>WORLDS</span>
           </button>
 
-          <h1 className="font-rpg text-sm font-bold text-amber-300 tracking-wide truncate">
-            HIRAGANA TOWER
+          <h1
+            className={`font-rpg text-sm font-bold tracking-wide truncate ${
+              isWorld2 ? 'text-sky-300' : 'text-amber-300'
+            }`}
+          >
+            {isWorld2 ? 'KATAKANA CITADEL' : 'GOBLIN CAVERN'}
           </h1>
 
           <div className="px-2.5 py-1 rounded-full bg-white/15 border border-white/25 flex items-center gap-1 text-xs font-extrabold text-amber-200 tabular-nums shrink-0">
@@ -102,13 +118,13 @@ export function HiraganaTowerScreen({
 
       {/* Scrollable 10-Floor Selector */}
       <main className="relative z-20 flex-1 min-h-0 overflow-y-auto kana-scroll px-3 py-3 space-y-3">
-        {CHAPTER_1_FLOORS.map((floor) => {
-          const isUnlocked = floor.floor <= player.highestFloorCleared + 1;
-          const isCleared = floor.floor <= player.highestFloorCleared;
-          const rawStagesCleared = player.floorStagesCleared[floor.floor] ?? 0;
+        {floors.map((floor) => {
+          const isUnlocked = floor.floor <= highestFloorCleared + 1;
+          const isCleared = floor.floor <= highestFloorCleared;
+          const rawStagesCleared = floorStagesClearedMap[floor.floor] ?? 0;
           const stagesCleared = isCleared ? 5 : Math.min(5, rawStagesCleared);
           const nextStageNum = floor.isTrial ? 5 : Math.min(5, stagesCleared + 1);
-          const nextStageConfig = floor.stages[nextStageNum - 1];
+          const nextStageConfig = floor.stages[nextStageNum - 1] ?? floor.stages[0];
           const bossStageConfig = floor.stages[floor.stages.length - 1];
 
           // ================= SPECIAL EXAM / CHALLENGE FLOOR CARD (FLOORS 5 & 10) =================
@@ -124,7 +140,6 @@ export function HiraganaTowerScreen({
                     : 'bg-gradient-to-br from-[#4a0e2e] via-[#2b0c36] to-[#1a0726] border-amber-400/90 text-white'
                 }`}
               >
-                {/* Decorative Diagonal Stripes */}
                 <div
                   aria-hidden="true"
                   className="pointer-events-none absolute inset-0 opacity-10"
@@ -143,11 +158,15 @@ export function HiraganaTowerScreen({
                     }`}
                   >
                     {isUnlocked ? (
-                      <GoblinSprite
-                        role="guardian"
-                        paletteId={floor.paletteId}
-                        size={46}
-                      />
+                      isWorld2 ? (
+                        <GolemSprite variant="colossus" size={46} />
+                      ) : (
+                        <GoblinSprite
+                          role="guardian"
+                          paletteId={floor.paletteId}
+                          size={46}
+                        />
+                      )
                     ) : (
                       <Lock className="w-5 h-5 text-amber-300/60" />
                     )}
@@ -179,7 +198,6 @@ export function HiraganaTowerScreen({
 
                 {isUnlocked ? (
                   <div className="relative z-10 mt-3 pt-3 border-t border-amber-300/20 space-y-2.5">
-                    {/* Boss Exam Stats Strip */}
                     <div className="grid grid-cols-3 gap-1.5 rounded-xl bg-black/40 border border-amber-300/25 px-2.5 py-1.5 text-center">
                       <div className="flex items-center justify-center gap-1 text-[10px] font-extrabold text-rose-300">
                         <Heart className="w-3 h-3 text-rose-400 fill-rose-400" />
@@ -215,6 +233,17 @@ export function HiraganaTowerScreen({
           }
 
           // ================= STANDARD 5-STAGE FLOOR CARD =================
+          const previewGolemVariant =
+            stagesCleared >= 4
+              ? 'colossus'
+              : stagesCleared === 3
+              ? 'magma'
+              : stagesCleared === 2
+              ? 'cobalt'
+              : stagesCleared === 1
+              ? 'copper'
+              : 'granite';
+
           return (
             <div
               key={floor.floor}
@@ -226,21 +255,26 @@ export function HiraganaTowerScreen({
                   : 'bg-white border-white text-slate-900'
               }`}
             >
-              {/* Top Row: Goblin Preview + Floor Info + Stars */}
               <div className="flex items-start gap-3">
                 <div
                   className={`w-13 h-13 rounded-2xl flex items-center justify-center shrink-0 border ${
                     isUnlocked
-                      ? 'bg-indigo-50 border-indigo-200'
+                      ? isWorld2
+                        ? 'bg-sky-50 border-sky-200'
+                        : 'bg-indigo-50 border-indigo-200'
                       : 'bg-slate-100 border-slate-200'
                   }`}
                 >
                   {isUnlocked ? (
-                    <GoblinSprite
-                      role={stagesCleared >= 4 ? 'guardian' : 'scout'}
-                      paletteId={floor.paletteId}
-                      size={42}
-                    />
+                    isWorld2 ? (
+                      <GolemSprite variant={previewGolemVariant} size={42} />
+                    ) : (
+                      <GoblinSprite
+                        role={stagesCleared >= 4 ? 'guardian' : 'scout'}
+                        paletteId={floor.paletteId}
+                        size={42}
+                      />
+                    )
                   ) : (
                     <Lock className="w-5 h-5 text-slate-400" />
                   )}
@@ -252,7 +286,6 @@ export function HiraganaTowerScreen({
                       {floor.name}
                     </h2>
 
-                    {/* Progress Stars (5 stages) */}
                     <div
                       className="flex items-center gap-0.5 shrink-0"
                       aria-label={`${stagesCleared} of 5 stages cleared`}
@@ -270,7 +303,11 @@ export function HiraganaTowerScreen({
                     </div>
                   </div>
 
-                  <p className="font-kana text-xs font-bold text-indigo-700 mt-0.5 truncate">
+                  <p
+                    className={`font-kana text-xs font-bold mt-0.5 truncate ${
+                      isWorld2 ? 'text-sky-700' : 'text-indigo-700'
+                    }`}
+                  >
                     {floor.kanaLabel}
                   </p>
                   <p className="text-[11px] font-semibold text-slate-500 mt-0.5 truncate">
@@ -279,10 +316,8 @@ export function HiraganaTowerScreen({
                 </div>
               </div>
 
-              {/* Unlocked Controls: 5 Stages + Review Scroll + Action */}
               {isUnlocked ? (
                 <div className="mt-3 pt-2.5 border-t border-slate-100 space-y-2.5">
-                  {/* 5-Stage Selector Grid */}
                   <div className="grid grid-cols-5 gap-1.5">
                     {floor.stages.map((st) => {
                       const stageUnlocked = st.stage <= stagesCleared + 1;
@@ -321,7 +356,6 @@ export function HiraganaTowerScreen({
                     })}
                   </div>
 
-                  {/* Action Buttons Row */}
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
@@ -371,10 +405,10 @@ export function HiraganaTowerScreen({
           onComplete={() => {
             const targetFloor = scrollModalState.floor;
             const mode = scrollModalState.mode;
-            onCompleteStudyScroll(targetFloor.floor);
+            onCompleteStudyScroll(targetFloor.floor, worldId);
             setScrollModalState(null);
             if (mode === 'pre_battle') {
-              onStartBattleStage(targetFloor.floor, 1);
+              onStartBattleStage(targetFloor.floor, 1, worldId);
             }
           }}
           onClose={() => setScrollModalState(null)}
@@ -386,11 +420,15 @@ export function HiraganaTowerScreen({
         <div className="absolute inset-0 z-50 bg-[#1a1545]/85 backdrop-blur-xs flex items-center justify-center p-4">
           <div className="w-full max-w-[350px] bg-white text-slate-900 rounded-3xl p-5 text-center shadow-[0_18px_42px_rgba(12,8,44,0.65)] border-2 border-amber-400">
             <div className="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-b from-amber-100 to-rose-100 border-2 border-amber-300 flex items-center justify-center mb-2.5">
-              <GoblinSprite
-                role="guardian"
-                paletteId={bossConfirmFloor.paletteId}
-                size={44}
-              />
+              {isWorld2 ? (
+                <GolemSprite variant="colossus" size={44} />
+              ) : (
+                <GoblinSprite
+                  role="guardian"
+                  paletteId={bossConfirmFloor.paletteId}
+                  size={44}
+                />
+              )}
             </div>
             <span className="inline-flex items-center gap-1 px-3 py-0.5 rounded-full bg-rose-100 text-rose-700 text-[10px] font-extrabold uppercase tracking-wider mb-1">
               <ShieldAlert className="w-3 h-3" />
@@ -416,7 +454,7 @@ export function HiraganaTowerScreen({
                   const floorNum = bossConfirmFloor.floor;
                   audioEngine.playConfirm();
                   setBossConfirmFloor(null);
-                  onStartBattleStage(floorNum, 5);
+                  onStartBattleStage(floorNum, 5, worldId);
                 }}
                 className="min-h-[44px] py-2.5 rounded-2xl bg-gradient-to-b from-[#ffb703] to-[#f97316] hover:brightness-105 active:translate-y-0.5 border-2 border-[#ea580c] border-b-4 text-white font-rpg text-xs font-bold tracking-wide transition-all cursor-pointer shadow-sm"
               >

@@ -18,6 +18,7 @@ import {
   SpriteId,
   TowerFloor,
   TowerStageConfig,
+  WorldId,
 } from './types/game';
 import { audioEngine } from './utils/audioEngine';
 
@@ -76,6 +77,10 @@ function loadPlayerState(): PlayerState {
       starterBladeOwned: parsed.starterBladeOwned ?? true,
       floorStagesCleared: parsed.floorStagesCleared ?? {},
       scrollStudiedFloors: parsed.scrollStudiedFloors ?? [],
+      chapter2Cleared: parsed.chapter2Cleared ?? false,
+      world2HighestFloorCleared: parsed.world2HighestFloorCleared ?? 0,
+      world2FloorStagesCleared: parsed.world2FloorStagesCleared ?? {},
+      world2ScrollStudiedFloors: parsed.world2ScrollStudiedFloors ?? [],
       dailyStreak: nextStreak,
       lastActiveDate: today,
       dailyChestClaimedDate: parsed.dailyChestClaimedDate ?? null,
@@ -112,6 +117,7 @@ export default function App() {
   const [takenNames, setTakenNames] = useState<string[]>(loadTakenNames);
   const [activeFloor, setActiveFloor] = useState<number>(1);
   const [activeStage, setActiveStage] = useState<number>(1);
+  const [activeWorld, setActiveWorld] = useState<WorldId>('world1');
   const [audioSettings, setAudioSettings] = useState<AudioSettings>(() =>
     audioEngine.getSettings()
   );
@@ -254,8 +260,17 @@ export default function App() {
     });
   };
 
-  const handleCompleteStudyScroll = (floorNumber: number) => {
+  const handleCompleteStudyScroll = (floorNumber: number, worldId: WorldId = 'world1') => {
     setPlayer((prev) => {
+      if (worldId === 'world2') {
+        const list = prev.world2ScrollStudiedFloors ?? [];
+        if (list.includes(floorNumber)) return prev;
+        return {
+          ...prev,
+          world2ScrollStudiedFloors: [...list, floorNumber],
+        };
+      }
+
       if (prev.scrollStudiedFloors.includes(floorNumber)) return prev;
       return {
         ...prev,
@@ -264,13 +279,17 @@ export default function App() {
     });
   };
 
-  // Starting a stage from Hiragana Tower starts with 100% HP
-  const handleStartBattleStage = (floorNum: number, stageNum: number) => {
+  const handleStartBattleStage = (
+    floorNum: number,
+    stageNum: number,
+    worldId: WorldId = activeWorld
+  ) => {
     setPlayer((prev) => ({
       ...prev,
       maxHp: FIXED_MAX_HP,
       hp: FIXED_MAX_HP,
     }));
+    setActiveWorld(worldId);
     setActiveFloor(floorNum);
     setActiveStage(stageNum);
     setScreen('BATTLE');
@@ -291,8 +310,16 @@ export default function App() {
     stage: TowerStageConfig,
     remainingHp: number
   ) => {
-    const prevFloorStages = player.floorStagesCleared[floor.floor] ?? 0;
-    const isFloorAlreadyCleared = floor.floor <= player.highestFloorCleared;
+    const isWorld2 = floor.worldId === 'world2' || activeWorld === 'world2';
+    const prevStagesMap = isWorld2
+      ? player.world2FloorStagesCleared ?? {}
+      : player.floorStagesCleared;
+    const prevHighestFloor = isWorld2
+      ? player.world2HighestFloorCleared ?? 0
+      : player.highestFloorCleared;
+
+    const prevFloorStages = prevStagesMap[floor.floor] ?? 0;
+    const isFloorAlreadyCleared = floor.floor <= prevHighestFloor;
     const isStageAlreadyCleared =
       isFloorAlreadyCleared || prevFloorStages >= stage.stage;
 
@@ -312,12 +339,38 @@ export default function App() {
 
     const nextDefeatedCount = player.slimesDefeated + 1;
     const unlockedAzureSlime = player.slimesDefeated < 5 && nextDefeatedCount >= 5;
-    const completedHiraganaTower = stage.isBoss && floor.floor === 10;
-    const unlockedKingSlime = !player.chapter1Cleared && Boolean(completedHiraganaTower);
+    const completedWorld1 = !isWorld2 && Boolean(stage.isBoss) && floor.floor === 10;
+    const completedWorld2 = isWorld2 && Boolean(stage.isBoss) && floor.floor === 10;
+    const unlockedKingSlime = !player.chapter1Cleared && completedWorld1;
 
     const trophiesEarned = stage.isBoss ? 1 : 0;
 
     setPlayer((prev) => {
+      if (isWorld2) {
+        const currentW2Stages = (prev.world2FloorStagesCleared ?? {})[floor.floor] ?? 0;
+        const updatedW2Stages = Math.max(currentW2Stages, stage.stage);
+
+        return {
+          ...prev,
+          level: newLevel,
+          xp,
+          maxHp: FIXED_MAX_HP,
+          hp: Math.min(FIXED_MAX_HP, Math.max(1, remainingHp)),
+          gold: prev.gold + earnedGold,
+          trophies: (prev.trophies ?? 0) + trophiesEarned,
+          slimesDefeated: prev.slimesDefeated + 1,
+          world2FloorStagesCleared: {
+            ...(prev.world2FloorStagesCleared ?? {}),
+            [floor.floor]: updatedW2Stages,
+          },
+          world2HighestFloorCleared: stage.isBoss
+            ? Math.max(prev.world2HighestFloorCleared ?? 0, floor.floor)
+            : prev.world2HighestFloorCleared ?? 0,
+          chapter2Cleared: prev.chapter2Cleared || completedWorld2,
+          dailyQuestProgress: Math.min(5, prev.dailyQuestProgress + 1),
+        };
+      }
+
       const currentFloorStages = prev.floorStagesCleared[floor.floor] ?? 0;
       const updatedFloorStages = Math.max(currentFloorStages, stage.stage);
 
@@ -337,7 +390,7 @@ export default function App() {
         highestFloorCleared: stage.isBoss
           ? Math.max(prev.highestFloorCleared, floor.floor)
           : prev.highestFloorCleared,
-        chapter1Cleared: prev.chapter1Cleared || Boolean(completedHiraganaTower),
+        chapter1Cleared: prev.chapter1Cleared || completedWorld1,
         dailyQuestProgress: Math.min(5, prev.dailyQuestProgress + 1),
       };
     });
@@ -398,7 +451,7 @@ export default function App() {
             onSellPotion={handleSellPotion}
             onSellScroll={handleSellScroll}
             onSellStarterBlade={handleSellStarterBlade}
-            onOpenTower={() => setScreen('HIRAGANA_TOWER')}
+            onOpenTower={() => setScreen('WORLD_MAP')}
           />
         )}
 
@@ -409,16 +462,24 @@ export default function App() {
               setPlayer((prev) => ({ ...prev, hp: FIXED_MAX_HP }));
               setScreen('LOBBY');
             }}
-            onEnterHiraganaTower={() => setScreen('HIRAGANA_TOWER')}
+            onEnterHiraganaTower={() => {
+              setActiveWorld('world1');
+              setScreen('HIRAGANA_TOWER');
+            }}
+            onEnterKatakanaCitadel={() => {
+              setActiveWorld('world2');
+              setScreen('HIRAGANA_TOWER');
+            }}
           />
         )}
 
         {screen === 'HIRAGANA_TOWER' && (
           <HiraganaTowerScreen
+            worldId={activeWorld}
             player={player}
             onBackToLobby={() => {
               setPlayer((prev) => ({ ...prev, hp: FIXED_MAX_HP }));
-              setScreen('LOBBY');
+              setScreen('WORLD_MAP');
             }}
             onCompleteStudyScroll={handleCompleteStudyScroll}
             onStartBattleStage={handleStartBattleStage}
@@ -427,6 +488,7 @@ export default function App() {
 
         {screen === 'BATTLE' && (
           <BattleScreen
+            worldId={activeWorld}
             floorNumber={activeFloor}
             stageNumber={activeStage}
             player={player}

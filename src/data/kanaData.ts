@@ -789,6 +789,7 @@ export const DEFAULT_PLAYER_STATE: PlayerState = {
   level: 1,
   xp: 0,
   gold: 50,
+  trophies: 0,
   hp: FIXED_MAX_HP,
   maxHp: FIXED_MAX_HP,
   attackBonus: 0,

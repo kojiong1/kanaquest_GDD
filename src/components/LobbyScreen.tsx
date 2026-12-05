@@ -7,6 +7,7 @@ import {
   Home,
   Settings,
   ShoppingBag,
+  Star,
   Trophy,
 } from 'lucide-react';
 import { HeroPortrait, PixelCoin } from './PixelSprites';
@@ -14,6 +15,7 @@ import { LobbyCampView } from './LobbyCampView';
 import { GrimoireView } from './GrimoireView';
 import { InventoryView } from './InventoryView';
 import { ShopView } from './ShopView';
+import { LeaderboardView } from './LeaderboardView';
 import { FlashReviewModal } from './FlashReviewModal';
 import { AudioDrillModal } from './AudioDrillModal';
 import {
@@ -87,7 +89,10 @@ export function LobbyScreen({
   const masteredCount = getMasteredKanaCount(player.kanaMastery);
   const rank = computeRank(player.level, masteredCount, player.chapter1Cleared);
   const dailyComplete = player.dailyQuestProgress >= 5;
-  const katakanaUnlocked = player.chapter1Cleared || player.highestFloorCleared >= 10;
+
+  // XP bar percentage within current level
+  const xpForNextLevel = player.level * 100;
+  const xpPct = Math.max(8, Math.min(100, Math.round(((player.xp % xpForNextLevel) / xpForNextLevel) * 100)));
 
   const triggerToast = (msg: string) => {
     setLobbyToast(msg);
@@ -114,37 +119,50 @@ export function LobbyScreen({
         }}
       />
 
-      {/* ================= TOP STATUS BAR ================= */}
-      <header className="relative z-30 shrink-0 px-3 pt-2.5 pb-1.5 flex items-center justify-between gap-2">
-        {/* Left: Circular Gold-Bordered Avatar (click to change avatar) + Username + Level */}
+      {/* ================= SOLID TOP HEADER BANNER ================= */}
+      <header className="relative z-30 shrink-0 w-full bg-gradient-to-b from-[#1746a2] via-[#10337d] to-[#0a225c] border-b-2 border-[#3b82f6]/50 px-2.5 py-2 shadow-[0_6px_16px_rgba(4,12,38,0.65)] flex items-center justify-between gap-2">
+        {/* Left: Framed Portrait (No Rank Badge) */}
         <button
           type="button"
           onClick={() => {
             audioEngine.playTick();
             setShowSpriteModal(true);
           }}
-          className="flex items-center gap-2 min-w-0 cursor-pointer group text-left"
+          aria-label="Change Avatar"
+          className="w-11 h-11 rounded-lg bg-[#e2e8f0] border-2 border-white shadow-[0_2px_6px_rgba(0,0,0,0.45)] flex items-center justify-center shrink-0 hover:scale-105 transition-transform cursor-pointer"
         >
-          <div className="relative w-11 h-11 rounded-full bg-white border-2 border-amber-400 shadow-md flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-            <HeroPortrait spriteId={player.selectedAvatar} size={30} />
-            <span className="absolute -bottom-1 -right-1 px-1.5 py-0.2 rounded-full bg-amber-400 text-amber-950 text-[9px] font-extrabold border border-white tabular-nums">
-              Lv.{player.level}
-            </span>
-          </div>
-          <div className="min-w-0">
-            <div className="text-xs font-extrabold text-white truncate max-w-[92px]">
-              {player.registeredUsername ?? 'New Player'}
-            </div>
-            <div className="text-[10px] font-bold text-amber-300">Rank {rank}</div>
-          </div>
+          <HeroPortrait spriteId={player.selectedAvatar} size={32} />
         </button>
 
-        {/* Center: Gold Coins & Clickable Daily Streak Pills */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="px-2.5 py-1 rounded-full bg-[#081b4d]/90 border border-white/20 flex items-center gap-1 text-xs font-extrabold text-amber-200 tabular-nums shadow-sm">
-            <PixelCoin size={14} />
-            <span>{player.gold}</span>
+        {/* Center-Left: Player Name stacked directly above Level Star + XP Bar */}
+        <div className="flex-1 min-w-0 flex flex-col justify-center gap-0.5">
+          <span className="text-xs font-extrabold text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] truncate leading-tight pl-1">
+            {player.registeredUsername ?? 'Your Name'}
+          </span>
+
+          <div className="relative flex items-center w-full max-w-[95px]">
+            <div className="relative z-10 w-8 h-8 flex items-center justify-center shrink-0 -mr-2.5">
+              <Star className="w-8 h-8 text-amber-400 fill-amber-400 drop-shadow-[0_2px_4px_rgba(0,0,0,0.85)]" />
+              <span className="absolute text-[11px] font-black text-amber-950 tabular-nums pt-0.5">
+                {player.level}
+              </span>
+            </div>
+            <div className="flex-1 h-4 rounded-r-lg bg-[#061338] border border-blue-300/40 p-0.5 shadow-inner overflow-hidden">
+              <div
+                className="h-full rounded-r-sm bg-gradient-to-r from-amber-500 via-orange-400 to-yellow-300 transition-all duration-300"
+                style={{ width: `${xpPct}%` }}
+              />
+            </div>
           </div>
+        </div>
+
+        {/* Right: Currency & Streak Capsules + Settings */}
+        <div className="flex items-center gap-1.5 shrink-0">
+          <div className="h-7 px-2 rounded-md bg-[#061338]/95 border border-blue-300/30 flex items-center gap-1 text-[11px] font-extrabold text-white tabular-nums shadow-inner">
+            <PixelCoin size={14} />
+            <span>{player.gold.toLocaleString()}</span>
+          </div>
+
           <button
             type="button"
             onClick={() => {
@@ -152,29 +170,28 @@ export function LobbyScreen({
               setShowStreakModal(true);
             }}
             aria-label="View Daily Streak"
-            className="px-2.5 py-1 rounded-full bg-[#081b4d]/90 hover:bg-[#133894] border border-white/25 flex items-center gap-1 text-xs font-extrabold text-orange-300 tabular-nums shadow-sm active:scale-95 transition-all cursor-pointer"
+            className="h-7 px-2 rounded-md bg-[#061338]/95 hover:bg-[#0d2463] border border-blue-300/30 flex items-center gap-1 text-[11px] font-extrabold text-orange-300 tabular-nums shadow-inner active:scale-95 transition-all cursor-pointer"
           >
             <Flame className="w-3.5 h-3.5 text-orange-400 fill-orange-400" />
             <span>{player.dailyStreak}</span>
           </button>
-        </div>
 
-        {/* Right: Settings Gear */}
-        <button
-          type="button"
-          onClick={() => {
-            audioEngine.playTick();
-            setShowSettingsModal(true);
-          }}
-          aria-label="Audio Settings"
-          className="w-10 h-10 rounded-full bg-[#081b4d]/90 border border-white/25 flex items-center justify-center text-white hover:bg-white/20 active:scale-95 transition-all cursor-pointer shrink-0 shadow-sm"
-        >
-          <Settings className="w-4 h-4" />
-        </button>
+          <button
+            type="button"
+            onClick={() => {
+              audioEngine.playTick();
+              setShowSettingsModal(true);
+            }}
+            aria-label="Audio Settings"
+            className="w-8 h-8 rounded-lg bg-[#061338]/90 hover:bg-[#0d2463] border border-blue-300/35 flex items-center justify-center text-white active:scale-95 transition-all cursor-pointer shrink-0 shadow-inner"
+          >
+            <Settings className="w-4 h-4" />
+          </button>
+        </div>
       </header>
 
       {/* ================= SUB-HEADER RIBBONS (2 PILL BUTTONS) ================= */}
-      <div className="relative z-20 shrink-0 px-3 pb-1.5 grid grid-cols-2 gap-2">
+      <div className="relative z-20 shrink-0 px-3 pt-2 pb-1.5 grid grid-cols-2 gap-2">
         <button
           type="button"
           onClick={() => {
@@ -244,6 +261,7 @@ export function LobbyScreen({
             onSellStarterBlade={onSellStarterBlade}
           />
         )}
+        {activeTab ==='LEADERBOARD' && <LeaderboardView player={player} />}
 
         {lobbyToast && (
           <div className="absolute top-2 left-3 right-3 z-40 flex justify-center pointer-events-none">
@@ -254,10 +272,10 @@ export function LobbyScreen({
         )}
       </main>
 
-      {/* ================= BALANCED 4-TAB BOTTOM NAVIGATION BAR ================= */}
+      {/* ================= BALANCED 5-TAB BOTTOM NAVIGATION BAR ================= */}
       <nav
         aria-label="Main Navigation"
-        className="h-[68px] shrink-0 bg-[#081b4d]/95 border-t border-white/15 grid grid-cols-4 px-2 items-center gap-1 z-30"
+        className="h-[68px] shrink-0 bg-[#081b4d]/95 border-t border-white/15 grid grid-cols-5 px-1.5 items-center gap-1 z-30"
       >
         {(
           [
@@ -265,6 +283,7 @@ export function LobbyScreen({
             { id: 'CAMP', label: 'LOBBY', icon: Home, isLobby: true },
             { id: 'INVENTORY', label: 'INVENTORY', icon: Backpack, isLobby: false },
             { id: 'SHOP', label: 'STORE', icon: ShoppingBag, isLobby: false },
+            { id: 'LEADERBOARD', label: 'RANKING', icon: Trophy, isLobby: false },
           ] as const
         ).map((tab) => {
           const Icon = tab.icon;
@@ -286,7 +305,7 @@ export function LobbyScreen({
                 }`}
               >
                 <Icon className="w-5 h-5" />
-                <span className="text-[10px] font-extrabold tracking-wide">{tab.label}</span>
+                <span className="text-[9px] font-extrabold tracking-tight">{tab.label}</span>
               </button>
             );
           }
@@ -306,7 +325,7 @@ export function LobbyScreen({
               }`}
             >
               <Icon className="w-[18px] h-[18px]" />
-              <span className="text-[10px] font-extrabold tracking-wide">{tab.label}</span>
+              <span className="text-[9px] font-extrabold tracking-tight">{tab.label}</span>
             </button>
           );
         })}

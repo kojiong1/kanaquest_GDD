@@ -6,7 +6,7 @@ export type ScreenId =
   | 'HIRAGANA_TOWER'
   | 'BATTLE';
 
-export type LobbyTab = 'GRIMOIRE' | 'CAMP' | 'INVENTORY' | 'SHOP';
+export type LobbyTab = 'GRIMOIRE' | 'CAMP' | 'INVENTORY' | 'SHOP' | 'LEADERBOARD';
 
 export type SpriteId =
   | 'tokyo_student'
@@ -104,6 +104,7 @@ export interface PlayerState {
   level: number;
   xp: number;
   gold: number;
+  trophies: number;
   hp: number;
   maxHp: number;
   attackBonus: number;

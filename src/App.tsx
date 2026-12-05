@@ -70,6 +70,7 @@ function loadPlayerState(): PlayerState {
     return {
       ...DEFAULT_PLAYER_STATE,
       ...parsed,
+      trophies: parsed.trophies ?? 0,
       maxHp: FIXED_MAX_HP,
       hp: FIXED_MAX_HP,
       starterBladeOwned: parsed.starterBladeOwned ?? true,
@@ -305,6 +306,8 @@ export default function App() {
     const completedHiraganaTower = stage.isBoss && floor.floor === 10;
     const unlockedKingSlime = !player.chapter1Cleared && Boolean(completedHiraganaTower);
 
+    const trophiesEarned = stage.isBoss ? 1 : 0 ;
+
     setPlayer((prev) => {
       const prevFloorStages = prev.floorStagesCleared[floor.floor] ?? 0;
       const updatedFloorStages = Math.max(prevFloorStages, stage.stage);
@@ -316,6 +319,7 @@ export default function App() {
         maxHp: FIXED_MAX_HP,
         hp: Math.min(FIXED_MAX_HP, Math.max(1, remainingHp)),
         gold: prev.gold + stage.rewardGold,
+        trophies: (prev.trophies ?? 0) + trophiesEarned,
         slimesDefeated: prev.slimesDefeated + 1,
         floorStagesCleared: {
           ...prev.floorStagesCleared,

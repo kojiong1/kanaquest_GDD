@@ -11,11 +11,10 @@ import {
   Settings,
   Shield,
   Sword,
-  Volume2,
   X,
 } from 'lucide-react';
 import { SettingsModal } from './LobbyModals';
-import { GoblinSprite, PixelCoin } from './PixelSprites';
+import { GoblinSprite } from './PixelSprites';
 import { CHAPTER_1_FLOORS, FIXED_BASE_ATK, HIRAGANA_ROWS } from '../data/kanaData';
 import {
   AudioSettings,
@@ -60,92 +59,21 @@ interface FloatingText {
 }
 
 interface BossArenaTheme {
-  gradient: string;
-  glowColor: string;
-  pedestalBg: string;
   particleColor: string;
-  motif: 'rays' | 'crystals' | 'embers' | 'pillars' | 'sparks' | 'rings' | 'frost' | 'solar' | 'celestial';
 }
 
 const BOSS_ARENA_THEMES: Record<number, BossArenaTheme> = {
-  1: {
-    gradient: 'from-[#063e28] via-[#0c5e3a] to-[#042416]',
-    glowColor: 'rgba(74, 222, 128, 0.38)',
-    pedestalBg: 'from-[#14532d]/85 via-[#064e3b]/90 to-[#022c22]/95 border-emerald-300/60',
-    particleColor: 'bg-emerald-200/70',
-    motif: 'rays',
-  },
-  2: {
-    gradient: 'from-[#091c4a] via-[#12388a] to-[#061230]',
-    glowColor: 'rgba(96, 165, 250, 0.42)',
-    pedestalBg: 'from-[#1e3a8a]/85 via-[#1e292b]/90 to-[#0f172a]/95 border-sky-300/60',
-    particleColor: 'bg-sky-200/70',
-    motif: 'crystals',
-  },
-  3: {
-    gradient: 'from-[#18181b] via-[#32323a] to-[#0d0d11]',
-    glowColor: 'rgba(212, 212, 216, 0.28)',
-    pedestalBg: 'from-[#3f3f46]/85 via-[#27272a]/90 to-[#18181b]/95 border-zinc-300/55',
-    particleColor: 'bg-orange-300/75',
-    motif: 'embers',
-  },
-  4: {
-    gradient: 'from-[#451d05] via-[#7c370b] to-[#260f03]',
-    glowColor: 'rgba(251, 191, 36, 0.38)',
-    pedestalBg: 'from-[#78350f]/85 via-[#451a03]/90 to-[#290f02]/95 border-amber-300/60',
-    particleColor: 'bg-amber-200/70',
-    motif: 'pillars',
-  },
-  5: {
-    gradient: 'from-[#4a0c18] via-[#7c1727] to-[#301604]',
-    glowColor: 'rgba(250, 204, 21, 0.45)',
-    pedestalBg: 'from-[#7f1d1d]/85 via-[#450a0a]/90 to-[#2b0909]/95 border-amber-300/75',
-    particleColor: 'bg-amber-300/85',
-    motif: 'sparks',
-  },
-  6: {
-    gradient: 'from-[#240a4a] via-[#4c1d95] to-[#14052b]',
-    glowColor: 'rgba(192, 132, 252, 0.44)',
-    pedestalBg: 'from-[#4c1d95]/85 via-[#2e1065]/90 to-[#1e0845]/95 border-purple-300/65',
-    particleColor: 'bg-purple-200/75',
-    motif: 'rings',
-  },
-  7: {
-    gradient: 'from-[#450a0a] via-[#881313] to-[#220404]',
-    glowColor: 'rgba(248, 113, 113, 0.45)',
-    pedestalBg: 'from-[#7f1d1d]/85 via-[#450a0a]/90 to-[#260505]/95 border-rose-300/65',
-    particleColor: 'bg-amber-300/85',
-    motif: 'embers',
-  },
-  8: {
-    gradient: 'from-[#083344] via-[#0e6b87] to-[#041d29]',
-    glowColor: 'rgba(103, 232, 249, 0.44)',
-    pedestalBg: 'from-[#155e75]/85 via-[#0e7490]/90 to-[#083344]/95 border-cyan-200/70',
-    particleColor: 'bg-cyan-100/85',
-    motif: 'frost',
-  },
-  9: {
-    gradient: 'from-[#78350f] via-[#b45309] to-[#3b1502]',
-    glowColor: 'rgba(253, 224, 71, 0.48)',
-    pedestalBg: 'from-[#92400e]/85 via-[#78350f]/90 to-[#451a03]/95 border-yellow-300/75',
-    particleColor: 'bg-yellow-100/85',
-    motif: 'solar',
-  },
-  10: {
-    gradient: 'from-[#1a1454] via-[#372985] to-[#382205]',
-    glowColor: 'rgba(250, 204, 21, 0.5)',
-    pedestalBg: 'from-[#312e81]/85 via-[#1e1b4b]/90 to-[#291804]/95 border-amber-300/80',
-    particleColor: 'bg-amber-200/90',
-    motif: 'celestial',
-  },
+  1: { particleColor: 'bg-emerald-200/70' },
+  2: { particleColor: 'bg-sky-200/70' },
+  3: { particleColor: 'bg-orange-300/75' },
+  4: { particleColor: 'bg-amber-200/70' },
+  5: { particleColor: 'bg-amber-300/85' },
+  6: { particleColor: 'bg-purple-200/75' },
+  7: { particleColor: 'bg-amber-300/85' },
+  8: { particleColor: 'bg-cyan-100/85' },
+  9: { particleColor: 'bg-yellow-100/85' },
+  10: { particleColor: 'bg-amber-200/90' },
 };
-
-const ARENA_SQUARES = [
-  { left: '9%', top: '16%', size: 32, rotate: '14deg', duration: '9s', delay: '0s' },
-  { left: '80%', top: '14%', size: 40, rotate: '-16deg', duration: '11s', delay: '1.1s' },
-  { left: '16%', top: '62%', size: 28, rotate: '22deg', duration: '10s', delay: '0.5s' },
-  { left: '78%', top: '58%', size: 34, rotate: '-10deg', duration: '9.5s', delay: '1.8s' },
-];
 
 const ARENA_PARTICLES = [
   { left: '14%', top: '24%', size: 5, duration: '5.5s', delay: '0s' },
@@ -166,32 +94,78 @@ function BattleArenaBackdrop({
   if (!isBoss) {
     return (
       <div
-        className="pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-b from-[#1e1b4b] via-[#2e2773] to-[#17143b] z-0"
+        className="pointer-events-none absolute inset-0 overflow-hidden bg-[#14112b] z-0"
         aria-hidden="true"
       >
-        <div
-          className="absolute -top-16 left-1/2 -translate-x-1/2 w-[115%] h-56 rounded-full opacity-35"
-          style={{
-            background: 'radial-gradient(circle, rgba(167,139,250,0.4) 0%, transparent 70%)',
-          }}
-        />
-        {ARENA_SQUARES.map((sq, idx) => (
-          <span
-            key={idx}
-            className="absolute rounded-2xl border-2 border-white/15 bg-white/[0.05] animate-float-mote"
-            style={
-              {
-                left: sq.left,
-                top: sq.top,
-                width: sq.size,
-                height: sq.size,
-                transform: `rotate(${sq.rotate})`,
-                '--duration': sq.duration,
-                '--delay': sq.delay,
-              } as React.CSSProperties
-            }
+        <svg
+          viewBox="0 0 400 260"
+          preserveAspectRatio="xMidYMid slice"
+          className="absolute inset-0 w-full h-full"
+        >
+          <defs>
+            <linearGradient id="caveWallBg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#120f29" />
+              <stop offset="55%" stopColor="#231e4a" />
+              <stop offset="100%" stopColor="#2e275e" />
+            </linearGradient>
+            <linearGradient id="caveFloorBg" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#2a2452" />
+              <stop offset="45%" stopColor="#3c3470" />
+              <stop offset="100%" stopColor="#1c173b" />
+            </linearGradient>
+            <radialGradient id="crystalGlow" cx="50%" cy="50%" r="50%">
+              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.45" />
+              <stop offset="100%" stopColor="#38bdf8" stopOpacity="0" />
+            </radialGradient>
+          </defs>
+
+          {/* Back Cavern Wall */}
+          <rect width="400" height="175" fill="url(#caveWallBg)" />
+
+          {/* Distant Rock Ridges & Cavern Arch Silhouettes */}
+          <polygon
+            points="0,175 0,72 48,48 105,82 162,40 232,44 295,78 352,45 400,68 400,175"
+            fill="#1a1638"
           />
-        ))}
+          <polygon
+            points="0,175 0,104 65,86 130,115 200,90 272,114 340,84 400,102 400,175"
+            fill="#221d47"
+          />
+
+          {/* Stalactites Hanging from Ceiling */}
+          <polygon points="18,0 44,0 31,44" fill="#100d24" />
+          <polygon points="78,0 98,0 88,30" fill="#161233" />
+          <polygon points="145,0 163,0 154,24" fill="#100d24" />
+          <polygon points="242,0 264,0 253,28" fill="#161233" />
+          <polygon points="305,0 328,0 316,42" fill="#100d24" />
+          <polygon points="362,0 388,0 375,34" fill="#161233" />
+
+          {/* Glowing Cave Crystals (Left & Right) */}
+          <circle cx="52" cy="148" r="34" fill="url(#crystalGlow)" />
+          <g transform="translate(36, 126)">
+            <polygon points="10,28 16,4 22,28" fill="#38bdf8" />
+            <polygon points="16,4 22,28 16,28" fill="#0284c7" />
+            <polygon points="2,28 7,12 12,28" fill="#7dd3fc" />
+            <polygon points="20,28 26,14 30,28" fill="#0ea5e9" />
+          </g>
+
+          <circle cx="348" cy="144" r="34" fill="url(#crystalGlow)" />
+          <g transform="translate(332, 122)">
+            <polygon points="10,28 16,2 22,28" fill="#818cf8" />
+            <polygon points="16,2 22,28 16,28" fill="#4f46e5" />
+            <polygon points="3,28 8,13 13,28" fill="#a5b4fc" />
+          </g>
+
+          {/* 2.5D Perspective Cavern Floor (Nintendo DS Horizon) */}
+          <rect x="0" y="168" width="400" height="92" fill="url(#caveFloorBg)" />
+          <line x1="0" y1="168" x2="400" y2="168" stroke="#4c438a" strokeWidth="2" />
+
+          {/* Subtle Floor Rock Cracks & Pebbles */}
+          <ellipse cx="75" cy="196" rx="14" ry="4" fill="#231d47" opacity="0.7" />
+          <ellipse cx="325" cy="204" rx="18" ry="5" fill="#231d47" opacity="0.7" />
+          <ellipse cx="110" cy="232" rx="22" ry="5" fill="#181336" opacity="0.65" />
+          <ellipse cx="295" cy="236" rx="16" ry="4" fill="#181336" opacity="0.65" />
+        </svg>
       </div>
     );
   }
@@ -200,48 +174,96 @@ function BattleArenaBackdrop({
 
   return (
     <div
-      className={`pointer-events-none absolute inset-0 overflow-hidden bg-gradient-to-b ${theme.gradient} z-0`}
+      className="pointer-events-none absolute inset-0 overflow-hidden bg-[#180c24] z-0"
       aria-hidden="true"
     >
-      <div
-        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-64 rounded-full blur-2xl"
-        style={{ background: theme.glowColor }}
-      />
+      <svg
+        viewBox="0 0 400 260"
+        preserveAspectRatio="xMidYMid slice"
+        className="absolute inset-0 w-full h-full"
+      >
+        <defs>
+          <linearGradient id="throneWallBg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#14091f" />
+            <stop offset="60%" stopColor="#2b133d" />
+            <stop offset="100%" stopColor="#3b194f" />
+          </linearGradient>
+          <linearGradient id="throneFloorBg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#261436" />
+            <stop offset="100%" stopColor="#14091f" />
+          </linearGradient>
+          <linearGradient id="goldTrim" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#fde047" />
+            <stop offset="50%" stopColor="#f59e0b" />
+            <stop offset="100%" stopColor="#b45309" />
+          </linearGradient>
+          <radialGradient id="torchGlow" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stopColor="#fb923c" stopOpacity="0.65" />
+            <stop offset="100%" stopColor="#fb923c" stopOpacity="0" />
+          </radialGradient>
+        </defs>
 
-      {(theme.motif === 'rays' || theme.motif === 'solar') && (
-        <>
-          <div
-            className="absolute -top-12 left-[14%] w-16 h-[130%] rotate-[18deg] opacity-20"
-            style={{ background: 'linear-gradient(to bottom, #fef08a, transparent)' }}
-          />
-          <div
-            className="absolute -top-12 right-[16%] w-20 h-[130%] -rotate-[14deg] opacity-15"
-            style={{ background: 'linear-gradient(to bottom, #fde68a, transparent)' }}
-          />
-        </>
-      )}
+        {/* Royal Cavern Back Wall */}
+        <rect width="400" height="172" fill="url(#throneWallBg)" />
 
-      {theme.motif === 'pillars' && (
-        <>
-          <div className="absolute inset-y-0 left-3 w-7 bg-gradient-to-r from-amber-200/15 to-transparent border-r border-amber-300/20" />
-          <div className="absolute inset-y-0 right-3 w-7 bg-gradient-to-l from-amber-200/15 to-transparent border-l border-amber-300/20" />
-        </>
-      )}
+        {/* Cavern Stalactites Framing the Throne Room */}
+        <polygon points="0,0 38,0 18,46" fill="#0e0617" />
+        <polygon points="34,0 64,0 48,30" fill="#170a24" />
+        <polygon points="336,0 368,0 352,32" fill="#170a24" />
+        <polygon points="364,0 400,0 384,48" fill="#0e0617" />
 
-      {(theme.motif === 'crystals' || theme.motif === 'frost') && (
-        <>
-          <div className="absolute top-10 left-4 w-10 h-16 rotate-12 bg-white/10 border border-white/25 rounded-sm" />
-          <div className="absolute top-14 right-5 w-8 h-14 -rotate-12 bg-white/10 border border-white/25 rounded-sm" />
-          <div className="absolute bottom-14 left-8 w-6 h-10 rotate-45 bg-white/10 border border-white/20 rounded-sm" />
-        </>
-      )}
+        {/* Carved Stone Throne Archway */}
+        <path
+          d="M 122 172 L 122 86 Q 200 34 278 86 L 278 172 Z"
+          fill="#1b0d29"
+          stroke="#582c78"
+          strokeWidth="3"
+        />
+        <path
+          d="M 134 172 L 134 92 Q 200 48 266 92 L 266 172 Z"
+          fill="#12081c"
+        />
 
-      {(theme.motif === 'rings' || theme.motif === 'celestial') && (
-        <>
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-64 h-64 rounded-full border border-white/20" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-80 h-80 rounded-full border border-amber-300/20" />
-        </>
-      )}
+        {/* Goblin King's Stone & Gold Throne */}
+        <g transform="translate(166, 84)">
+          <rect x="8" y="10" width="52" height="66" rx="4" fill="#332940" stroke="#7e6999" strokeWidth="2" />
+          <polygon points="18,10 24,0 34,8 44,0 50,10" fill="url(#goldTrim)" />
+          <rect x="15" y="18" width="38" height="44" rx="2" fill="#9f1239" />
+          <rect x="19" y="22" width="30" height="36" fill="none" stroke="#fbbf24" strokeWidth="1.5" />
+          <rect x="2" y="48" width="12" height="28" rx="2" fill="#473959" stroke="#f59e0b" strokeWidth="1.5" />
+          <rect x="54" y="48" width="12" height="28" rx="2" fill="#473959" stroke="#f59e0b" strokeWidth="1.5" />
+          <rect x="12" y="60" width="44" height="14" fill="#be123c" />
+        </g>
+
+        {/* Left & Right Stone Pillars with Flaming Torches */}
+        <rect x="64" y="64" width="22" height="108" fill="#28183b" stroke="#4c316b" strokeWidth="1.5" />
+        <rect x="314" y="64" width="22" height="108" fill="#28183b" stroke="#4c316b" strokeWidth="1.5" />
+
+        {/* Left Torch */}
+        <circle cx="75" cy="96" r="28" fill="url(#torchGlow)" />
+        <rect x="72" y="102" width="6" height="16" fill="#78350f" />
+        <path d="M75 84 Q83 94 75 103 Q67 94 75 84 Z" fill="#f97316" />
+        <path d="M75 89 Q79 95 75 101 Q71 95 75 89 Z" fill="#fef08a" />
+
+        {/* Right Torch */}
+        <circle cx="325" cy="96" r="28" fill="url(#torchGlow)" />
+        <rect x="322" y="102" width="6" height="16" fill="#78350f" />
+        <path d="M325 84 Q333 94 325 103 Q317 94 325 84 Z" fill="#f97316" />
+        <path d="M325 89 Q329 95 325 101 Q321 95 325 89 Z" fill="#fef08a" />
+
+        {/* 2.5D Perspective Throne Room Floor */}
+        <rect x="0" y="170" width="400" height="90" fill="url(#throneFloorBg)" />
+        <line x1="0" y1="170" x2="400" y2="170" stroke="#6b3494" strokeWidth="2" />
+
+        {/* Royal Red Carpet Runner with Gold Trim in Perspective */}
+        <polygon points="168,170 232,170 268,260 132,260" fill="#881337" />
+        <line x1="168" y1="170" x2="132" y2="260" stroke="#fbbf24" strokeWidth="2.5" />
+        <line x1="232" y1="170" x2="268" y2="260" stroke="#fbbf24" strokeWidth="2.5" />
+
+        {/* Throne Dais Steps */}
+        <rect x="148" y="164" width="104" height="6" fill="#3f2859" stroke="#f59e0b" strokeWidth="1" />
+        <rect x="138" y="170" width="124" height="7" fill="#321f47" stroke="#f59e0b" strokeWidth="1" />
+      </svg>
 
       {ARENA_PARTICLES.map((p, idx) => (
         <span
@@ -353,6 +375,11 @@ export function BattleScreen({
   const [lessonFeedback, setLessonFeedback] = useState<string | null>(null);
 
   const [enemyHit, setEnemyHit] = useState(false);
+  const [playerHit, setPlayerHit] = useState(false);
+
+  const [bossCharging, setBossCharging] = useState(false);
+  const [bossShockwave, setBossShockwave] = useState(false);
+
   const [monsterLunge, setMonsterLunge] = useState(false);
   const [slashVisible, setSlashVisible] = useState(false);
   const [shake, setShake] = useState(false);
@@ -360,7 +387,6 @@ export function BattleScreen({
   const [bagOpen, setBagOpen] = useState(false);
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [runConfirmOpen, setRunConfirmOpen] = useState(false);
-  const [bossWarningOpen, setBossWarningOpen] = useState(false);
   const [floatingTexts, setFloatingTexts] = useState<FloatingText[]>([]);
 
   const [outcome, setOutcome] = useState<
@@ -394,13 +420,15 @@ export function BattleScreen({
     setCorrectFlashChoice(null);
     setLessonFeedback(null);
     setEnemyHit(false);
+    setPlayerHit(false);
+    setBossCharging(false);
+    setBossShockwave(false);
     setMonsterLunge(false);
     setSlashVisible(false);
     setShake(false);
     setTurnBusy(false);
     setBagOpen(false);
     setRunConfirmOpen(false);
-    setBossWarningOpen(false);
     setOutcome(null);
     setFloatingTexts([]);
   }, [floor, stageConfig]);
@@ -426,37 +454,57 @@ export function BattleScreen({
 
   const executeMonsterAttack = useCallback(
     (currentPlayerHp: number) => {
-      setMonsterLunge(true);
-      audioEngine.playMonsterHit();
-      setShake(true);
+      const performImpact = () => {
+        setBossCharging(false);
+        setMonsterLunge(true);
+        setShake(true);
+        setPlayerHit(true);
 
-      const nextPlayerHp = Math.max(0, currentPlayerHp - stageConfig.atk);
-      setPlayerHp(nextPlayerHp);
+        if (isBossBattle) {
+          audioEngine.playBossHit();
+          setBossShockwave(true);
+        } else {
+          audioEngine.playMonsterHit();
+        }
 
-      schedule(() => {
-        setMonsterLunge(false);
-        setShake(false);
-      }, 360);
+        const nextPlayerHp = Math.max(0, currentPlayerHp - stageConfig.atk);
+        setPlayerHp(nextPlayerHp);
+        spawnFloatingText('player', `-${stageConfig.atk} HP`, 'damage');
 
-      if (nextPlayerHp <= 0) {
         schedule(() => {
-          onBattleDefeat();
-          setOutcome({ type: 'defeat' });
-          setTurnBusy(false);
-        }, 560);
+          setMonsterLunge(false);
+          setShake(false);
+          setPlayerHit(false);
+          setBossShockwave(false);
+        }, isBossBattle ? 520 : 420);
+
+        if (nextPlayerHp <= 0) {
+          schedule(() => {
+            onBattleDefeat();
+            setOutcome({ type: 'defeat' });
+            setTurnBusy(false);
+          }, 640);
+        } else {
+          schedule(() => {
+            setMonsterTurnCountdown(stageConfig.turnInterval);
+            setWrongFlashChoice(null);
+            setCorrectFlashChoice(null);
+            setLessonFeedback(null);
+            setQuestion((prev) => buildQuestion(stageConfig, floor, prev.target.char));
+            setDisabledChoices([]);
+            setTurnBusy(false);
+          }, 600);
+        }
+      };
+
+      if (isBossBattle) {
+        setBossCharging(true);
+        schedule(performImpact, 240);
       } else {
-        schedule(() => {
-          setMonsterTurnCountdown(stageConfig.turnInterval);
-          setWrongFlashChoice(null);
-          setCorrectFlashChoice(null);
-          setLessonFeedback(null);
-          setQuestion((prev) => buildQuestion(stageConfig, floor, prev.target.char));
-          setDisabledChoices([]);
-          setTurnBusy(false);
-        }, 520);
+        performImpact();
       }
     },
-    [floor, onBattleDefeat, schedule, stageConfig]
+    [floor, isBossBattle, onBattleDefeat, schedule, stageConfig]
   );
 
   const handleAnswer = (chosenRomaji: string) => {
@@ -573,25 +621,39 @@ export function BattleScreen({
 
   const enemyHpPct = Math.max(0, Math.min(100, (enemyHp / stageConfig.maxHp) * 100));
   const playerHpPct = Math.max(0, Math.min(100, (playerHp / player.maxHp) * 100));
-  const totalBagItems = player.potions + (isBossBattle ? 0 : player.hintScrolls);
   const isMonsterImminent = monsterTurnCountdown <= 1;
   const isTwoCharWord = question.target.char.length > 1;
   const totalAtk = FIXED_BASE_ATK + player.attackBonus;
 
-  const bossTheme = BOSS_ARENA_THEMES[floor.floor] ?? BOSS_ARENA_THEMES[1];
+  const isPlayerLowHp = playerHpPct <= 25;
 
   return (
-    <div className="relative w-full h-full flex flex-col bg-[#17143b] overflow-hidden">
-      {/* ================= UPPER BATTLE STAGE (~52% height) ================= */}
-      <div
-        className={`relative h-[52%] w-full overflow-hidden flex flex-col justify-between z-10 ${
-          shake ? 'animate-screen-shake' : ''
-        }`}
-      >
+    <div
+      className={`relative w-full h-full flex flex-col bg-[#17143b] overflow-hidden ${
+        shake ? 'animate-screen-shake' : ''
+      }`}
+    >
+      {/* ================= RED DAMAGE VIGNETTE OVERLAY ================= */}
+      {(playerHit || isPlayerLowHp) && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-0 z-40 transition-opacity duration-300 ${
+            playerHit ? 'opacity-100' : 'opacity-45 animate-pulse'
+          }`}
+          style={{
+            background:
+              'radial-gradient(circle at center, transparent 42%, rgba(220, 38, 38, 0.55) 78%, rgba(153, 27, 27, 0.92) 100%)',
+            boxShadow: 'inset 0 0 42px rgba(239, 68, 68, 0.85)',
+          }}
+        />
+      )}
+
+      {/* ================= UPPER BATTLE STAGE (EXACT 52% HEIGHT) ================= */}
+      <div className="relative h-[52%] shrink-0 w-full overflow-hidden flex flex-col justify-between z-10">
         <BattleArenaBackdrop floorNumber={floor.floor} isBoss={isBossBattle} />
 
         {/* Top Battle Pill Bar */}
-        <div className="relative z-20 flex items-center justify-between px-3 pt-2.5">
+        <div className="relative z-30 flex items-center justify-between px-3 pt-2.5">
           <button
             type="button"
             onClick={() => {
@@ -625,7 +687,7 @@ export function BattleScreen({
         </div>
 
         {/* Enemy HUD Card */}
-        <div className="relative z-20 px-3 mt-1.5">
+        <div className="relative z-30 px-3 mt-1.5">
           <div className="mx-auto max-w-[330px] rounded-2xl bg-[#120f30]/85 border border-white/20 px-3 py-2 shadow-lg backdrop-blur-xs">
             <div className="flex items-center justify-between gap-2 mb-1">
               <div className="flex items-center gap-1.5 min-w-0">
@@ -673,19 +735,30 @@ export function BattleScreen({
         </div>
 
         {/* Monster / Boss Sprite Center Stage */}
-        <div className="relative z-20 flex-1 flex flex-col items-center justify-center pb-2">
+        <div className="relative z-30 flex-1 flex flex-col items-center justify-center pb-2">
           <div
-            className={`relative transition-transform duration-200 ${
+            className={`relative z-20 transition-all duration-200 ${
               enemyHit ? 'scale-90 brightness-150' : ''
-            } ${monsterLunge ? 'translate-y-4 scale-110' : ''}`}
+            } ${
+              bossCharging
+                ? '-translate-y-3 scale-125 brightness-125 drop-shadow-[0_0_22px_rgba(251,191,36,0.95)]'
+                : monsterLunge
+                ? isBossBattle
+                  ? 'translate-y-6 scale-120'
+                  : 'translate-y-4 scale-110'
+                : ''
+            }`}
           >
-            <div className="relative z-10">
-              <GoblinSprite
-                role={stageConfig.role}
-                paletteId={floor.paletteId}
-                size={isBossBattle ? 118 : 96}
-              />
-            </div>
+            {/* Boss Charge Aura Ring */}
+            {bossCharging && (
+              <div className="pointer-events-none absolute -inset-3 rounded-full border-2 border-amber-300 bg-amber-400/20 animate-ping" />
+            )}
+
+            <GoblinSprite
+              role={stageConfig.role}
+              paletteId={floor.paletteId}
+              size={isBossBattle ? 114 : 94}
+            />
 
             {/* Slash / Scratch Effect explicitly rendered ABOVE monster sprite */}
             {slashVisible && (
@@ -707,21 +780,49 @@ export function BattleScreen({
               ))}
           </div>
 
-          {/* Arena Pedestal */}
-          <div
-            className={`w-36 h-4 -mt-2 rounded-full bg-gradient-to-b border shadow-md ${
-              isBossBattle
-                ? bossTheme.pedestalBg
-                : 'from-indigo-900/80 to-slate-950/90 border-indigo-400/40'
-            }`}
-          />
+          {/* Boss Special Attack Banner */}
+          {bossShockwave && (
+            <div className="pointer-events-none absolute inset-x-0 bottom-3 z-40 flex flex-col items-center justify-center">
+              <span className="px-3 py-0.5 rounded-full bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 border border-amber-200 text-white font-rpg text-[11px] font-black tracking-widest uppercase shadow-[0_0_18px_rgba(251,191,36,0.9)] animate-bounce">
+                ROYAL SMASH!
+              </span>
+            </div>
+          )}
+
+          {/* Nintendo DS Style 2.5D Oval Battle Base */}
+          <div className="relative z-10 -mt-3 flex items-center justify-center pointer-events-none">
+            {bossShockwave && (
+              <div className="absolute w-56 h-14 rounded-[100%] border-2 border-amber-300 bg-amber-400/25 animate-ping" />
+            )}
+            <div
+              className={`w-44 h-10 rounded-[100%] border-2 shadow-[0_8px_16px_rgba(0,0,0,0.75)] flex items-center justify-center ${
+                isBossBattle
+                  ? 'bg-gradient-to-b from-[#581c87] via-[#3b0764] to-[#1e0536] border-amber-300/80'
+                  : 'bg-gradient-to-b from-[#4c428c] via-[#312963] to-[#1a153b] border-indigo-300/45'
+              }`}
+            >
+              <div
+                className={`w-36 h-6 rounded-[100%] border ${
+                  isBossBattle
+                    ? 'bg-gradient-to-b from-[#7e22ce]/50 to-[#3b0764]/80 border-amber-200/40'
+                    : 'bg-gradient-to-b from-[#6356b5]/45 to-[#251f4d]/80 border-indigo-200/25'
+                }`}
+              />
+            </div>
+          </div>
         </div>
       </div>
 
-      {/* ================= LOWER COMBAT DECK (~48% height) ================= */}
+      {/* ================= LOWER COMBAT DECK (REMAINING 48% HEIGHT) ================= */}
       <div className="relative z-20 flex-1 min-h-0 bg-white rounded-t-3xl border-t-4 border-indigo-200 px-3.5 pt-3 pb-3 flex flex-col justify-between shadow-[0_-10px_30px_rgba(10,8,38,0.45)]">
         {/* Player Status Strip */}
-        <div className="relative z-20 flex items-center justify-between gap-2 bg-slate-100 rounded-2xl px-3 py-2 border border-slate-200">
+        <div
+          className={`relative z-20 flex items-center justify-between gap-2 rounded-2xl px-3 py-2 border transition-colors duration-150 ${
+            playerHit
+              ? 'bg-rose-100 border-rose-500 shadow-[0_0_16px_rgba(244,63,94,0.5)]'
+              : 'bg-slate-100 border-slate-200'
+          }`}
+        >
           <div className="flex-1 min-w-0">
             <div className="flex items-center justify-between text-[11px] font-extrabold text-slate-800 mb-1 tabular-nums">
               <span className="truncate">
@@ -769,7 +870,9 @@ export function BattleScreen({
             .map((f) => (
               <span
                 key={f.id}
-                className="pointer-events-none absolute -top-5 right-6 font-rpg text-base font-black text-emerald-500 drop-shadow-xs animate-bounce"
+                className={`pointer-events-none absolute -top-6 right-16 z-40 font-rpg text-base font-black drop-shadow-[0_2px_3px_rgba(255,255,255,0.95)] animate-bounce ${
+                  f.tone === 'damage' ? 'text-rose-600' : 'text-emerald-600'
+                }`}
               >
                 {f.text}
               </span>
@@ -874,13 +977,7 @@ export function BattleScreen({
                 <button
                   type="button"
                   disabled={isBossBattle || player.hintScrolls <= 0 || turnBusy}
-                  onClick={() => {
-                    if (isBossBattle) {
-                      setBossWarningOpen(true);
-                      return;
-                    }
-                    handleReadHintScroll();
-                  }}
+                  onClick={handleReadHintScroll}
                   className={`relative overflow-hidden w-full p-3 rounded-2xl border-2 flex items-center justify-between text-left transition-colors ${
                     isBossBattle
                       ? 'border-rose-300 bg-slate-100 opacity-75 cursor-not-allowed'

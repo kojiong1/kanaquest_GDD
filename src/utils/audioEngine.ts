@@ -165,6 +165,52 @@ class AudioEngine {
     this.playTone(95, 0.24, 'triangle', 0.28, 0.02, 42);
   }
 
+  public playBossHit() {
+    if (this.settings.muted || this.settings.volume === 0) return;
+    const ctx = this.ensureContext();
+    if (!ctx || !this.masterGain) return;
+
+    const now = ctx.currentTime;
+
+    // 1. Deep Sub-Bass Drop (115Hz -> 30Hz)
+    const subOsc = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    subOsc.type = 'triangle';
+    subOsc.frequency.setValueAtTime(115, now);
+    subOsc.frequency.exponentialRampToValueAtTime(30, now + 0.45);
+
+    subGain.gain.setValueAtTime(0.65, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+
+    subOsc.connect(subGain);
+    subGain.connect(this.masterGain);
+    subOsc.start(now);
+    subOsc.stop(now + 0.5);
+
+    // 2. Heavy Low-End Rumble (Sawtooth through Lowpass)
+    const rumbleOsc = ctx.createOscillator();
+    const filter = ctx.createBiquadFilter();
+    const rumbleGain = ctx.createGain();
+
+    rumbleOsc.type = 'sawtooth';
+    rumbleOsc.frequency.setValueAtTime(68, now);
+    rumbleOsc.frequency.exponentialRampToValueAtTime(24, now + 0.42);
+
+    filter.type = 'lowpass';
+    filter.frequency.setValueAtTime(240, now);
+    filter.frequency.exponentialRampToValueAtTime(60, now + 0.42);
+
+    rumbleGain.gain.setValueAtTime(0.45, now);
+    rumbleGain.gain.exponentialRampToValueAtTime(0.001, now + 0.45);
+
+    rumbleOsc.connect(filter);
+    filter.connect(rumbleGain);
+    rumbleGain.connect(this.masterGain);
+    rumbleOsc.start(now);
+    rumbleOsc.stop(now + 0.46);
+  }
+
+
   public playHeal() {
     const notes = [523.25, 659.25, 783.99, 1046.5];
     notes.forEach((n, idx) => {
@@ -275,5 +321,6 @@ class AudioEngine {
     this.currentTrack = 'none';
   }
 }
+
 
 export const audioEngine = new AudioEngine();
